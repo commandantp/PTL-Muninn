@@ -68,6 +68,11 @@ class PlatformAdapter:
         """Where settings, the ledger and receipts live unless told otherwise."""
         return Path.home() / ".ptl-muninn"
 
+    def former_data_dir(self) -> Path | None:
+        """Where they lived before, when that changed. Read by ``datafolder``, which moves
+        them once; None when they never lived anywhere else."""
+        return None
+
     def find_tool(self, name: str) -> str | None:
         return shutil.which(name)
 

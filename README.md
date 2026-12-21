@@ -272,8 +272,14 @@ app for you.
 
 **Where Muninn keeps its own files.** Its settings, its ledger (a small database
 of every file it has seen and every copy it made) and a receipt for each run
-are in `~/Pictures/PTLMuninn`. To remove Muninn, delete the app and that folder.
-Your photos are never stored there.
+are in `~/Library/Application Support/PTL Muninn`. **Show data folder**, in
+Settings, under More, opens it in the Finder (the Library folder is hidden by
+default). To remove Muninn, delete the app and that folder. Your photos are never
+stored there.
+
+Until version 1.0.2 that folder was `~/Pictures/PTLMuninn`. Version 1.0.3 moves
+what is in it by itself, then renames it "PTLMuninn (old, safe to delete)", unless
+it holds anything that is not Muninn's.
 
 ## Things to know before you trust it with your photos
 

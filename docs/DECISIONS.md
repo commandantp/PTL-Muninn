@@ -1478,3 +1478,52 @@ error with no folder), `test_protocol.py` (a real refusal with a locked
 folder), `PTLMuninn --failure-check`, and the pictures `03-setup-folder-refused`,
 `08-no-card-card-refused`, `20-stopped-not-permitted` and
 `23-failure-not-permitted*`.
+
+## 60. Muninn's own data lives in Application Support, and moves there by itself (2026-12-21)
+
+Until 1.0.2 the settings, the ledger and the receipts were in
+`~/Pictures/PTLMuninn`. Apple's file guide keeps Pictures for what people make
+and says never to put there the files an app manages by itself. Someone tidying
+Pictures could throw away the import history, and a security tool that guards
+Pictures could close it to Muninn. A user of 1.0.2 got "unable to open database
+file" there; the cause on that Mac is not known, and this change is not
+presented as its fix. Pierre agreed to the design on 2026-12-21.
+
+- **Automatic, and nothing said.** It is Muninn's internal data: there is
+  nothing for a person to decide, and a question about moving files would only
+  worry. The release notes have one line about it.
+- **Copy, check, switch.** The copy is made beside the new place, compared byte
+  for byte, opened, and named in one step, so there is never a half-moved
+  folder in use. The ledger's `-wal` file goes with it: it holds the last
+  imports when Muninn did not close well. The old folder is only read, never
+  even opened with SQLite, which would write in it.
+- **Anything that goes wrong leaves the old folder in use**, with a line in the
+  log, and the move is tried again at the next start. It waits when a run is in
+  progress there, and never happens when that folder is a link someone made.
+- **The old folder is renamed at the second start**, once the new one has
+  opened again: "PTLMuninn (old, safe to delete)", in the language of the
+  window, which sends the name with `hello`. A name that says what to do is
+  better than "-old", which leaves people wondering. Deleting it, or moving it
+  to the Trash, was set aside.
+- **"Safe to delete" is only said of a folder whose whole content was copied.**
+  Pictures/PTLMuninn could have been chosen as the working drive, or hold
+  photos; an older Muninn opened since could have added imports to it. One file
+  or folder that is not in the note of what was copied, or that changed, and
+  the folder keeps its name. Only Muninn's own files are ever copied.
+- **Going back to 1.0.2 after the rename starts with an empty history**: that
+  version looks for the old name. Renaming the folder back is the way out.
+- **A history that does not open is said** (code `history`), instead of an
+  internal error or, worse, an empty history: a folder that cannot be looked
+  into is never taken for a first start. "Start with a new history" erases
+  nothing and keeps the settings if they can be read. It is not offered when
+  another Muninn has the ledger open or the disk is full, which a new history
+  would not solve. The technical details say who owns the folder and what can
+  be read and written in it.
+- **The command line moves nothing**, so that `muninn plan` still writes
+  nothing, and a checkout newer than the installed app does not take its data
+  away. `--data-dir` and `MUNINN_DATA_DIR` are used as they are.
+
+Tests: `engine/tests/test_data_folder.py` (each way the move can fail, the
+`-wal` file, a run cut short before the move, what forbids the rename, the
+three starts through the protocol in a home folder made for the test),
+`PTLMuninn --failure-check`, and the pictures `23-failure-history*`.

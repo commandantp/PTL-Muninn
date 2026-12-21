@@ -77,6 +77,11 @@ enum Failures {
         if code == "not_permitted" {
             return details["path"].string.isEmpty ? "failure.ui.not_permitted_any" : "failure.ui.not_permitted"
         }
+        // Muninn's own data does not open (decision 60): a new history is an answer, or only
+        // waiting is (another copy of Muninn has it open, or the disk is full).
+        if code == "history" {
+            return startsNewHistory(code: code, details: details) ? "failure.ui.history" : "failure.ui.history_wait"
+        }
         if let key = reasons[details["ui_reason"].string] { return key }
         // Settings that are not complete: the first issue, as the settings screen says it.
         if let first = details["issues"].array.first {
@@ -84,6 +89,16 @@ enum Failures {
             if L10n.shared.keys.contains(key) { return key }
         }
         return codes[code] ?? "failure.ui.unknown"
+    }
+
+    /// The title of the failure screen, above the sentence.
+    static func title(code: String) -> String {
+        code == "history" ? t("failure.history.title") : t("failure.title")
+    }
+
+    /// "Start with a new history" is offered beside Try again, when the engine says it can.
+    static func startsNewHistory(code: String, details: JSONValue) -> Bool {
+        code == "history" && details["can_start_new"].bool
     }
 
     /// Settings is offered beside Try again when what is wrong can be changed there.
@@ -277,6 +292,10 @@ enum FailureCheck {
         ("not_permitted", #"{"path": "/Users/you/Documents/Photos", "step": "open the working drive"}"#, "failure.ui.not_permitted"),
         ("not_permitted", #"{"path": "", "step": "drives", "where": "server.py:9 in do_drives"}"#, "failure.ui.not_permitted_any"),
         ("not_permitted", #"{"path": "/Volumes/CARD", "ui_reason": "card_missing"}"#, "failure.ui.not_permitted"),
+        // Muninn's own data does not open (decision 60).
+        ("history", #"{"path": "/Users/you/Pictures/PTLMuninn", "can_start_new": true}"#, "failure.ui.history"),
+        ("history", #"{"path": "/Users/you/Pictures/PTLMuninn", "can_start_new": false}"#, "failure.ui.history_wait"),
+        ("history", "{}", "failure.ui.history_wait"),
         // No case to tell: a bug, a refusal, a code from a newer engine, an error of an
         // older run with no details, one from macOS, and a case word that is not trusted.
         ("internal", "{}", "failure.ui.unknown"),
@@ -295,6 +314,12 @@ enum FailureCheck {
         }
         check(Failures.offersSettings(code: "volume_mismatch") && Failures.offersSettings(code: "config")
               && !Failures.offersSettings(code: "source_gone"), "Settings beside Try again")
+        check(Failures.startsNewHistory(code: "history", details: JSONValue.parse(#"{"can_start_new": true}"#))
+              && !Failures.startsNewHistory(code: "history", details: .null)
+              && !Failures.startsNewHistory(code: "internal", details: JSONValue.parse(#"{"can_start_new": true}"#)),
+              "a new history offered only where the engine says so")
+        check(Failures.title(code: "history") == t("failure.history.title")
+              && Failures.title(code: "internal") == t("failure.title"), "the title of the failure screen")
         check(Failures.opensPrivacy(code: "not_permitted") && !Failures.opensPrivacy(code: "internal"),
               "Privacy & Security offered where macOS refused")
         check(Privacy.filesAndFolders.absoluteString
@@ -348,7 +373,8 @@ enum FailureCheck {
         let keys = Set(cases.map(\.2) + ["failure.ui.file_unknown", "failure.ui.eject", "failure.ui.move",
                                           "failure.ui.auto_open", "failure.ui.details", "failure.title",
                                           "report.button", "report.menu", "common.open_privacy",
-                                          "stop.not_permitted"])
+                                          "stop.not_permitted", "failure.history.title",
+                                          "failure.history.new", "settings.data.show", "settings.data.old_name"])
         let folder = "/Users/you/Documents/Photos"
         var english: [String: String] = [:]
         for language in ["en", "fr", "es", "de", "ja", "zh-Hans", "pt-BR"] {
@@ -362,9 +388,16 @@ enum FailureCheck {
                 if key == "failure.ui.not_permitted" {
                     check(said.contains(folder), "\(key) in \(language) names the folder: \(said)")
                 }
+                // The name of the old folder: one the engine and the Finder take as it is.
+                if key == "settings.data.old_name" {
+                    check(said.hasPrefix("PTLMuninn") && said != "PTLMuninn" && !said.contains("/")
+                          && !said.contains(":") && said.trimmingCharacters(in: .whitespaces) == said,
+                          "\(key) in \(language) is a folder name: \(said)")
+                }
                 if language == "en" { english[key] = said }
                 else if ["failure.ui.unknown", "failure.ui.config", "failure.ui.card_missing", "failure.ui.not_permitted",
-                          "failure.ui.not_permitted_any", "common.open_privacy"].contains(key) {
+                          "failure.ui.not_permitted_any", "common.open_privacy", "failure.ui.history",
+                          "failure.history.title", "settings.data.old_name"].contains(key) {
                     check(said != english[key], "\(key) in \(language) is the English")
                 }
             }

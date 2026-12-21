@@ -56,7 +56,13 @@ A line that is not valid JSON, or has no `method`, gets an answer with
 
 ## Lifetime
 
-- The engine opens the ledger on the first request.
+- The engine opens the ledger on the first request. Without `--data-dir`, that
+  is also when Muninn's own data moves, once, from the folder it was in until
+  1.0.2 to the one the system gives an app (decision 60). A move that fails is
+  no error: the engine goes on with the old folder and tries again the next
+  time it is started. `hello` says which folder is in use (`data_dir`).
+- When the data folder or the ledger cannot be opened, every request answers
+  with the code `history`, and each new request tries again.
 - `shutdown` ends it after answering.
 - **If stdin closes** (the window quit or crashed), the engine stops the run in
   progress and exits with code 0. The run is recorded as `cancelled`, every
@@ -78,6 +84,7 @@ A line that is not valid JSON, or has no `method`, gets an answer with
 | `destination_gone` | the destination drive was pulled or is not the one the run started on |
 | `destination_full` | no room left |
 | `not_permitted` | macOS did not let Muninn open a folder, a drive or a card (`EPERM`, "Operation not permitted"): a privacy setting of the Mac, not a missing drive. `details.path` is the folder macOS refused, or `""` when Python did not say; `details.step` is what Muninn was doing (`open the working drive`, `open the backup drive`, `look for a card`, `read the card`, `check the drive`, `copy`, `make the project folder`, or the name of the method); `details.where` is the place in the engine (`file:line in function`) when the error came from no known step. A drive or a card adds `details.drive` or `details.source`. The window names the folder and offers System Settings, Privacy & Security, Files & Folders (decision 59) |
+| `history` | Muninn's own data folder, or the ledger in it, cannot be opened (decision 60). `details.path` is the folder, `details.reason` what SQLite or the system said; `message` adds what can be seen of the folder and done in it, for a report. `details.can_start_new` is true when `new_history` is an answer: not for a folder given with `--data-dir`, nor when another Muninn holds the ledger or the disk is full |
 | `needs_answer` | `run` was called on a plan with open questions; `details.needs` |
 | `busy` | another run holds the lock |
 | `cancelled` | the request was stopped by `cancel` (for requests other than `run` and `resume`) |
@@ -131,6 +138,20 @@ missing in the settings, in plain words (empty when ready); `issues` says the
 same thing in a form a screen can use (see Settings). `exiftool` is false
 when ExifTool was not found (dates then come from the files' own times).
 `unfinished` is the list of runs that can be continued (see `resume`).
+
+`hello` takes `{old_folder_name}` (optional): the name, in the person's
+language, that says the folder used until 1.0.2 can be deleted ("PTLMuninn
+(old, safe to delete)"). The engine gives it to that folder once its data has
+moved, not in the process that moved it but in the next one, and only if the
+folder holds nothing but what was copied. A rename that is not possible is
+never an error.
+
+`new_history` → `{data_dir}`. Only after `history` with `can_start_new`: starts
+an empty ledger in the folder the system gives an app, with the settings, the
+receipts and the profiles of the other one when they can be read. The data
+that cannot be opened is not erased: it stays in the old folder, or is put
+aside next to the new one. Call `hello` next. When the ledger is open, it is
+refused (`bad_request`).
 
 `ping` → `{busy}`. Answered at once.
 

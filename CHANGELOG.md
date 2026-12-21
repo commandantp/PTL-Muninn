@@ -2,6 +2,23 @@
 
 What changed in PTL Muninn, newest first.
 
+## 1.0.3 (2026-12-21)
+
+- **Muninn now keeps its settings and history in the standard Mac location.
+  Nothing to do.** They were in a folder named PTLMuninn in Pictures. The first
+  time this version opens, it copies them to Library, Application Support, and
+  checks the copy before using it. The time after, the old folder is renamed
+  "PTLMuninn (old, safe to delete)". If you put anything else in that folder,
+  it keeps its name and nothing in it is touched. Your photos are not affected.
+- **When Muninn can't open its import history, it says so.** Before, the
+  window said only "That did not work", with "unable to open database file" in
+  the technical details. Now it says that your photos are not affected, and
+  offers to try again or to start with a new history. Nothing is erased, and
+  your settings are kept when they can be read. The technical details say what
+  Muninn could and could not do in that folder.
+- **Show data folder**, in Settings, under More, shows that folder in the
+  Finder.
+
 ## 1.0.2 (2026-12-18)
 
 - **When macOS does not let Muninn open a folder, Muninn tells you which one,

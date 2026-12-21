@@ -304,7 +304,7 @@ private enum Shoot {
         m.plan = plan(needs: "[]")
         m.room = room
         m.settings = settings()
-        m.dataDir = "/Users/you/Pictures/PTLMuninn"
+        m.dataDir = "/Users/you/Library/Application Support/PTL Muninn"
         fill(m)
         m.screen = screen
         return m

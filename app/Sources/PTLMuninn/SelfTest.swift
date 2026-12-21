@@ -38,6 +38,10 @@ import Foundation
 /// needs MUNINN_DATA_DIR, so that a trial never changes a real ledger. With
 /// `--cancel-after N` it is stopped after N files.
 ///
+/// `--new-history` presses "Start with a new history" when the import history does not
+/// open. The data folder in use is always said. To try the move of the data (decision 60),
+/// start it with HOME set to a scratch folder and no MUNINN_DATA_DIR.
+///
 /// Without `--do` it only reads and plans. With `--do` it refuses any drive under
 /// /Volumes unless that volume is named with `--trial-volume` (a disk image made for it).
 @MainActor
@@ -105,7 +109,17 @@ enum SelfTest {
                 return fail(model, "the project folder was not made from the card's screen")
             }
         }
+        if model.screen == .failure, args.contains("--new-history") {
+            say("failure: \(model.failureCode): \(model.failureTitle). \(model.failureSentence)")
+            guard Failures.startsNewHistory(code: model.failureCode, details: model.failureDetails) else {
+                return fail(model, "no new history is offered: " + model.message)
+            }
+            model.startNewHistory()
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            await settle(model)
+        }
         say("screen: \(model.screen)")
+        say("data folder: \(model.dataDir)")
         if model.screen == .failure {
             // What the failure screen says, and what its technical details add.
             say("failure: \(model.failureCode): \(model.failureSentence)")

@@ -588,7 +588,7 @@ enum Snapshots {
         m.plan = plan("[]")
         m.room = room()
         m.settings = settings
-        m.dataDir = "/Users/you/Pictures/PTLMuninn"
+        m.dataDir = "/Users/you/Library/Application Support/PTL Muninn"
         fill(m)
         m.screen = screen
         return m
@@ -1051,6 +1051,20 @@ enum Snapshots {
 
     /// A file that could not be copied, as the engine names it: the `i`th of a few, with the
     /// engine's word for why and its own sentence.
+    /// The failure screen when the ledger does not open, as the engine says it.
+    private static func noHistory(_ m: AppModel) {
+        m.scan = .null
+        m.message = """
+            Muninn could not open its import history in /Users/you/Pictures/PTLMuninn: OperationalError: \
+            unable to open database file (SQLITE_CANTOPEN)
+            folder: drwxr-xr-x uid 501 flags 0x0; ledger.sqlite: -rw-r--r-- uid 501 flags 0x0 7303168 bytes; \
+            list the folder: yes; read the ledger: yes; write in the folder: no (Operation not permitted); \
+            Muninn runs as uid 501
+            """
+        m.failureCode = "history"
+        m.failureDetails = JSONValue.parse(#"{"path": "/Users/you/Pictures/PTLMuninn", "can_start_new": true}"#)
+    }
+
     private static func failure(_ i: Int, _ code: String) -> String {
         let name = String(format: "IMG_%04d.DNG", 2 + i * 37)
         let reason = code == "read_failed" ? "[Errno 5] Input/output error: '/Volumes/Untitled/DCIM/100PHOTO/\(name)'"
@@ -1364,6 +1378,18 @@ enum Snapshots {
                     {"path": "", "step": "drives", "where": "server.py:412 in do_drives"}
                     """)
                 $0.technicalDetailsOpen = true
+            }),
+            // Muninn's own data does not open (decision 60): try again, or a new history.
+            ("23-failure-history", model(.failure) { noHistory($0) }),
+            ("23-failure-history-details", model(.failure) {
+                noHistory($0)
+                $0.technicalDetailsOpen = true
+            }),
+            // Another copy of Muninn holds it: a new history would not help.
+            ("23-failure-history-wait", model(.failure) {
+                noHistory($0)
+                $0.message = "Muninn could not open its import history in /Users/you/Library/Application Support/PTL Muninn: OperationalError: database is locked (SQLITE_BUSY)"
+                $0.failureDetails = JSONValue.parse(#"{"can_start_new": false}"#)
             }),
             // No card in play: nothing is said about one.
             ("23-failure-no-python", model(.failure) {

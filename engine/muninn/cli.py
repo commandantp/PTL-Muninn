@@ -18,6 +18,7 @@ from pathlib import Path
 
 from . import PROTOCOL_VERSION, __version__
 from .config import apply_profile, find_profile, load_profile
+from .datafolder import DataFolder
 from .engine import Engine, Scan
 from .errors import MuninnError
 from .planner import MODE_BACKUP, MODE_CLEAN, Plan, PlanOptions
@@ -522,7 +523,9 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_serve(args)
     engine = None
     try:
-        engine = Engine(data_dir=Path(args.data_dir).expanduser() if args.data_dir else None)
+        # The folder in use, wherever it is: only the window moves it (decision 60).
+        given = Path(args.data_dir).expanduser() if args.data_dir else None
+        engine = Engine(data_dir=DataFolder(given).current())
         return int(args.fn(engine, args) or 0)
     except MuninnError as exc:
         _end_progress()

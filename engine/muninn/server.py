@@ -25,6 +25,7 @@ from typing import Any, Callable, TextIO
 from . import PROTOCOL_VERSION, __version__, cards
 from .config import (Settings, apply_profile, deep_merge, find_profile, load_profile,
                      save_settings, unknown_keys)
+from .datafolder import DataFolder
 from .engine import Engine, Scan
 from .errors import ConfigError, MuninnError, not_permitted, refused
 from .planner import Plan, PlanOptions, preview_layout
@@ -49,8 +50,10 @@ def _where(exc: BaseException) -> str:
 
 class Server:
     def __init__(self, make_engine: Callable[[], Engine], inp: TextIO, out: TextIO,
-                 profile_dirs: list[Path] | None = None, log: TextIO | None = None):
+                 profile_dirs: list[Path] | None = None, log: TextIO | None = None,
+                 folder: DataFolder | None = None):
         self.make_engine = make_engine
+        self.folder = folder
         self.inp, self.out = inp, out
         self.log = log or sys.stderr
         self.profile_dirs = profile_dirs or []
@@ -126,7 +129,7 @@ class Server:
                 handler = getattr(self, "do_" + method, None)
                 if handler is None:
                     raise BadRequest(f"unknown method {method!r}", method=method)
-                if engine is None:
+                if engine is None and method != "new_history":
                     engine = self.make_engine()
                 result = handler(engine, params, rid)
                 self.send({"id": rid, "ok": True, "result": result})
@@ -205,7 +208,20 @@ class Server:
 
     # ---- methods -------------------------------------------------------------------
 
+    def do_new_history(self, engine: Engine | None, params: dict, rid: Any) -> dict:
+        """"Start with a new history", when `hello` said that the one there is does not open."""
+        if engine is not None or self.folder is None:
+            raise BadRequest("the import history is open: no new one is started")
+        self.folder.new_history()
+        return {"data_dir": str(self.folder.current())}
+
     def do_hello(self, engine: Engine, params: dict, rid: Any) -> dict:
+        hello = self._hello(engine)
+        if self.folder is not None:         # everything opened: the old folder can be named so
+            self.folder.retire(engine, params.get("old_folder_name"))
+        return hello
+
+    def _hello(self, engine: Engine) -> dict:
         return {
             "protocol": PROTOCOL_VERSION, "engine": __version__, "pid": os.getpid(),
             "platform": engine.adapter.name, "data_dir": str(engine.data_dir),
@@ -444,4 +460,5 @@ def serve(data_dir: Path | None = None, profile_dirs: list[Path] | None = None) 
         out.reconfigure(encoding="utf-8")          # type: ignore[union-attr]
     except (AttributeError, ValueError):
         pass
-    return Server(lambda: Engine(data_dir=data_dir), inp, out, profile_dirs).serve()
+    folder = DataFolder(data_dir)
+    return Server(folder.open, inp, out, profile_dirs, folder=folder).serve()

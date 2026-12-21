@@ -337,7 +337,9 @@ final class AppModel: ObservableObject {
     func refresh() async {
         guard let client else { return }
         do {
-            let hello = try await client.call("hello")
+            // The name the folder Muninn used until 1.0.2 gets, once its data has moved and the
+            // new folder has opened a second time (decision 60). Nothing is said about it.
+            let hello = try await client.call("hello", ["old_folder_name": t("settings.data.old_name")])
             dataDir = hello["data_dir"].string
             if !welcomeDone {
                 screen = .welcome
@@ -1401,6 +1403,20 @@ final class AppModel: ObservableObject {
         request("again") { _ in await self.refresh() }
     }
 
+    /// "Start with a new history", when the one there cannot be opened (decision 60). The
+    /// engine erases nothing: it keeps the settings when it can read them, and starts.
+    func startNewHistory() {
+        request("new_history") { client in
+            _ = try await client.call("new_history")
+            await self.refresh()
+        }
+    }
+
+    /// "Show data folder" (Settings, More): the Finder, with Muninn's own folder selected.
+    func showDataFolder() {
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: dataDir)])
+    }
+
     // ---- small helpers -------------------------------------------------------------
 
     private func request(_ tag: String = "",
@@ -1427,6 +1443,9 @@ final class AppModel: ObservableObject {
         technicalDetailsOpen = false
         screen = .failure
     }
+
+    /// The title of the failure screen: what cannot be done, when the code says it.
+    var failureTitle: String { Failures.title(code: failureCode) }
 
     /// The failure on screen in the chosen language, never the English message.
     var failureSentence: String { Failures.sentence(code: failureCode, details: failureDetails) }
