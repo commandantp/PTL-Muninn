@@ -16,6 +16,10 @@ enum Main {
             L10n.shared.remember = false
             exit(MainActor.assumeIsolated { FailureCheck.run() })
         }
+        if args.contains("--card-switch-check") {
+            Task { @MainActor in exit(await CardSwitchCheck.run()) }
+            RunLoop.main.run()
+        }
         if args.contains("--raven-trial") {
             let seconds = value("--raven-trial").flatMap { Double($0) } ?? 6
             Task { @MainActor in exit(await RavenTrial.run(seconds: seconds)) }

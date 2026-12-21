@@ -16,6 +16,10 @@ What changed in PTL Muninn, newest first.
   offers to try again or to start with a new history. Nothing is erased, and
   your settings are kept when they can be read. The technical details say what
   Muninn could and could not do in that folder.
+- **"Open Muninn when a memory card goes in" stays on after an update.** macOS
+  keeps that switch, and could forget it when the app was replaced by a newer
+  one. Muninn now remembers your choice and turns it back on by itself. If you
+  turned it off, in Muninn or in System Settings, it stays off.
 - **Show data folder**, in Settings, under More, shows that folder in the
   Finder.
 

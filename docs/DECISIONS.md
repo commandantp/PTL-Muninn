@@ -1527,3 +1527,33 @@ Tests: `engine/tests/test_data_folder.py` (each way the move can fail, the
 `-wal` file, a run cut short before the move, what forbids the rename, the
 three starts through the protocol in a home folder made for the test),
 `PTLMuninn --failure-check`, and the pictures `23-failure-history*`.
+
+## 61. Muninn remembers the memory card switch, and puts it back after an update (2026-12-21)
+
+Decision 44 left "Open Muninn when a memory card goes in" to macOS alone. Pierre
+asked whether it survives a version change. It did not: his switch was on since
+2026-12-11, and when he opened 1.0.3 after replacing the app in Applications,
+macOS answered "record not found" for the watcher (its own log, 13:22:22), so
+the switch was off. The older version's watcher was still running, so cards
+would have opened Muninn until the next restart, and then no longer, without a
+word. Whether the in-app update loses it too could not be told (the log does
+not go back to one), so the same repair serves both.
+
+- **The choice is remembered in the app's own defaults**, which no update
+  touches, and each start puts back what macOS lost. Not in `settings.json`:
+  the reasons of decision 44 still hold.
+- **For the people who already have the switch on**, no version before this one
+  remembered it. The older watcher, still running at the first start after an
+  update, tells that it was on. Someone who restarts the Mac between the
+  update and that first start has to turn it on once more.
+- **Every new version registers its watcher again.** Apple's header asks for it
+  when the program changed ("it may not launch"), taking the old one away
+  first. Three tries, then the next start tries again.
+- **Off stays off.** Turned off in Muninn or in System Settings, it is never put
+  back, even when the update makes macOS forget that too.
+- macOS may show its own notice, "can run in the background", after an update.
+  That is macOS's, and Muninn has no say in it.
+
+Tests: `PTLMuninn --card-switch-check`. What macOS itself does can only be seen
+in a real update of an installed app: the log line of `CardSwitch` says what
+each start did.

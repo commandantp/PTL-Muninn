@@ -327,6 +327,7 @@ built from the engine's codes and counts.
 | `MuninnApp.swift` | the app itself and its menu ("Check for Updates…"); quitting closes the engine's stdin, which ends it cleanly |
 | `Updates.swift` | Sparkle's updater (`Updates`, started only in an app that has a feed and a key), the menu item, and the trials without a person (`--update-trial`) |
 | `Install.swift` | "Move Muninn to your Applications folder?" (`MoveScreen`) and the move itself (`Install`): the real place of the app, the copy, the Trash, the relaunch, the eject |
+| `CardSwitch.swift` | "Open Muninn when a memory card goes in": the switch as macOS has it, the choice Muninn remembers, what each start puts back (`CardSwitch`), and its check on a double of macOS (`--card-switch-check`) |
 | `../MuninnCards/main.swift` | the card watcher, a program of its own (`Contents/MacOS/muninn-cards`), below |
 | `SelfTest.swift`, `Snapshots.swift` | the two ways to check the window without a person (below) |
 
@@ -712,6 +713,17 @@ to this Mac and macOS keeps it, so it is not in `settings.json`, and the
 switch reads it back from macOS (System Settings can turn it off; the screen
 then says so and opens System Settings).
 
+macOS can forget it when the app is replaced by a newer one, so `CardSwitch`
+also keeps the choice in the app's own defaults (`opensOnCard`, with the build
+and the place of the app) and looks at each start (decision 61): on for macOS
+and this build already registered, nothing; on, and a new build, the watcher is
+taken away and registered again, as Apple asks when its program changed; lost,
+and the person had it on, the same; off in Muninn or in System Settings,
+nothing. Versions before 1.0.3 kept no choice: for them, a watcher that macOS
+still runs (`launchctl print`) says it was on. Only the app in Applications, or
+the one the switch was turned on in, does this; a trial never does. The log has
+one line per start (subsystem `com.pierretlambert.muninn`, category `cards`).
+
 macOS starts the watcher at login. It waits for a mount
 (`NSWorkspace.didMountNotification`, which reaches a program without a
 window), and when the drive is on this Mac, is not the startup disk, and holds
@@ -779,6 +791,9 @@ the app quits, as Sparkle always does.
 - `PTLMuninn --failure-check` gives every error case (a code, its details) to
   `Failures` and checks the sentence it picks, then says each in the seven
   languages with no value left out. It opens no window and writes nothing.
+- `PTLMuninn --card-switch-check` holds the memory card switch to its rules
+  through updates, restarts and refusals, on a double of macOS. It registers
+  nothing.
 - `PTLMuninn --pacing [seconds]` checks the bar against made-up words of the
   engine (never ahead, never back, its largest move per picture), then opens
   the smallest window on the copying screen for a few seconds each: 60

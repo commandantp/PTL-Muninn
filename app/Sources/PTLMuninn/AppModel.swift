@@ -1,4 +1,5 @@
 import AppKit
+import os
 import ServiceManagement
 import SwiftUI
 
@@ -317,6 +318,7 @@ final class AppModel: ObservableObject {
     }
 
     private func startEngine() {
+        keepOpensOnCard()
         Task {
             do {
                 // Away from the window: the start test can wait for macOS to check the app.
@@ -432,27 +434,40 @@ final class AppModel: ObservableObject {
 
     // ---- opening on a card ---------------------------------------------------------------
 
-    private static var cardWatcher: SMAppService {
-        SMAppService.agent(plistName: "com.pierretlambert.muninn.cards.plist")
-    }
+    private lazy var cardSwitch = CardSwitch.ofThisApp(remember: remember)
+    private var cardSwitchStart: Task<Void, Never>?
 
     func readOpensOnCard() {
-        let status = Self.cardWatcher.status
-        opensOnCard = status == .enabled || status == .requiresApproval
-        opensOnCardWaits = status == .requiresApproval
+        opensOnCard = cardSwitch.isOn
+        opensOnCardWaits = cardSwitch.waitsForApproval
+    }
+
+    /// The switch as the person left it, also after an update (decision 61). Nothing is said.
+    private func keepOpensOnCard() {
+        guard remember, cardSwitchStart == nil else { return }
+        cardSwitchStart = Task {
+            let outcome = await cardSwitch.atStart()
+            Logger(subsystem: "com.pierretlambert.muninn", category: "cards")
+                .notice("opening on a card, at start: \(String(describing: outcome), privacy: .public)")
+            if screen == .settings { readOpensOnCard() }
+        }
     }
 
     /// Turned on or off at once, like the language: nothing to save.
     func setOpensOnCard(_ on: Bool) {
         opensOnCardProblem = ""
-        do {
-            if on { try Self.cardWatcher.register() } else { try Self.cardWatcher.unregister() }
-        } catch {
-            // macOS says why in its own language: the window says it in the chosen one.
-            FileHandle.standardError.write(Data("opening on a card: \(error.localizedDescription)\n".utf8))
-            opensOnCardProblem = t("failure.ui.auto_open")
+        opensOnCard = on
+        Task {
+            // What the start is still doing must not undo it.
+            cardSwitchStart?.cancel()
+            await cardSwitchStart?.value
+            do { try await cardSwitch.set(on) } catch {
+                // macOS says why in its own language: the window says it in the chosen one.
+                FileHandle.standardError.write(Data("opening on a card: \(error.localizedDescription)\n".utf8))
+                opensOnCardProblem = t("failure.ui.auto_open")
+            }
+            readOpensOnCard()
         }
-        readOpensOnCard()
     }
 
     func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
