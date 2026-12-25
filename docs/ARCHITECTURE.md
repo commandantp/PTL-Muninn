@@ -34,7 +34,8 @@ part changes shape, change this page in the same session.
 | `ledger.py` | the SQLite ledger: every file ever seen, where its copies are, the journal of each run |
 | `planner.py` | where every file would go and which questions are open. Writes nothing |
 | `copier.py` | one checked copy: write, flush, read back, compare, name |
-| `engine.py` | the operations: scan, plan, room, run, resume, abandon, Safe to format, reconcile, seed, the inbox (`overview`, `clear_rest`), project folders (`project_folder`, `projects`, `project_done`) |
+| `uploader.py` | optional generic HTTP/HTTPS cloud upload (`cloud.method = "api"`), presigned or direct, stdlib only; never counts toward Safe to format |
+| `engine.py` | the operations: scan, plan, room, run, resume, abandon, cloud upload (`plan_upload`, `run_upload`), Safe to format, reconcile, seed, the inbox (`overview`, `clear_rest`), project folders (`project_folder`, `projects`, `project_done`) |
 | `server.py` | the protocol for the window |
 | `cli.py` | the `muninn` command |
 

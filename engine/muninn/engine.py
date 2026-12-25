@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from typing import Callable, Iterator
+from typing import Callable, Iterator, Mapping
 
 from . import cards
 from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_levels, load_settings,
@@ -25,17 +25,20 @@ from .config import (LEDGER_FILE, RECEIPTS_DIR, Settings, any_month_folder_level
 from .copier import DESTINATION, SOURCE, copy_verified, side_of, tagged, temp_name, verify_existing
 from .errors import (Busy, Cancelled, ConfigError, DestinationExists, DestinationFull,
                      DestinationGone, MuninnError, NeedsAnswer, NotPermitted,
-                     SourceChanged, SourceGone, VerifyError, VolumeMismatch, VolumeNotFound,
-                     not_permitted, refused)
+                     SourceChanged, SourceGone, UploadAuthError, UploadError, VerifyError,
+                     VolumeMismatch, VolumeNotFound, not_permitted, refused)
 from .hashing import ALGO, hash_file, quick_fingerprint
 from .ledger import Ledger
 from .metadata import (ExifToolReader, MetadataReader, NullReader, merge_marks,
                        parse_sony_clip_xml, parse_xmp_sidecar)
 from .model import KIND_PHOTO, KIND_SIDECAR, KIND_VIDEO, Meta, Source, SourceFile
+from .picks import pick_reasons
 from .planner import (MODE_BACKUP, MODE_CLEAN, Plan, PlanOptions, build_plan, card_label,
                       plan_needs_bytes, project_folder_name, project_subfolders, room_fits,
                       typed_words)
 from .platform import PlatformAdapter, Volume, get_adapter
+from .uploader import (MODE_CLOUD_UPLOAD, ROLE_CLOUD, UploadItem, UploadPlan, endpoint_url,
+                       resolve_auth, target_key, upload_file)
 
 LOCK_FILE = "engine.lock"
 VERIFY_ATTEMPTS = 2
@@ -488,7 +491,7 @@ class Engine:
         copy is: the card as it is, or the import's folders (decision 49)."""
         if not self.settings.has_backup_drive():
             return None
-        if _went_to(session) == "backup":
+        if _went_to(session) in ("backup", "cloud"):
             return None
         spec = self.settings["backup_drive"]
         out = {"wanted": self.settings["import"]["backup_card"],
@@ -563,8 +566,109 @@ class Engine:
                 n += 1
         return n
 
+    def plan_upload(self, scan: Scan, *, picks_only: bool | None = None,
+                    extensions: list[str] | None = None, max_file_mb: float | None = None,
+                    include_all: bool = False) -> UploadPlan:
+        """Plan which files of a scan would be uploaded via ``cloud.api`` (dry run)."""
+        if self.settings["cloud"]["method"] != "api":
+            raise ConfigError(
+                "Cloud API upload is not configured (set cloud.method to 'api')",
+                ui_reason="cloud_unset",
+            )
+        cloud_issues = [i for i in self.settings.issues() if i["field"].startswith("cloud.")]
+        if cloud_issues:
+            raise ConfigError("; ".join(i["message"] for i in cloud_issues),
+                              issues=cloud_issues, ui_reason="cloud_config")
+        api = self.settings["cloud"]["api"]
+        endpoint = endpoint_url(api)
+        tkey = target_key(api)
+        use_picks = bool(api.get("picks_only")) if picks_only is None else bool(picks_only)
+        raw_exts = api.get("extensions") if extensions is None else extensions
+        allowed_exts = {str(e).strip().lstrip(".").upper() for e in (raw_exts or []) if str(e).strip()}
+        limit_mb = float(api.get("max_file_mb") or 0) if max_file_mb is None else float(max_file_mb)
+        max_bytes = int(limit_mb * 1024 * 1024) if limit_mb > 0 else 0
+
+        items: list[UploadItem] = []
+        for f in scan.primaries:
+            name = PurePosixPath(f.rel).name
+            if not f.quick_fp:
+                items.append(UploadItem(f.rel, name, f.size, f.kind, "skip", "unreadable",
+                                        "could not be read", f))
+                continue
+            if not include_all:
+                row = self.ledger.find_file(f.quick_fp, f.size)
+                if row is not None and any(
+                    c["role"] == ROLE_CLOUD and c["volume_key"] == tkey and c["state"] == "verified"
+                    for c in self.ledger.copies_of(int(row["id"]))
+                ):
+                    items.append(UploadItem(f.rel, name, f.size, f.kind, "skip", "already_uploaded",
+                                            "already uploaded to this endpoint", f))
+                    continue
+            if use_picks and not pick_reasons(f.meta, self.settings):
+                items.append(UploadItem(f.rel, name, f.size, f.kind, "skip", "not_pick",
+                                        "not marked as a pick", f))
+                continue
+            if allowed_exts and f.ext.upper() not in allowed_exts:
+                items.append(UploadItem(f.rel, name, f.size, f.kind, "skip", "filtered_ext",
+                                        f"extension .{f.ext} excluded", f))
+                continue
+            if max_bytes > 0 and f.size > max_bytes:
+                items.append(UploadItem(f.rel, name, f.size, f.kind, "skip", "too_large",
+                                        f"larger than {limit_mb:g} MB limit", f))
+                continue
+            items.append(UploadItem(f.rel, name, f.size, f.kind, "upload", "new", "", f))
+
+        return UploadPlan(
+            source=scan.source,
+            endpoint=endpoint,
+            target_key=tkey,
+            mode=str(api.get("mode") or "presigned"),
+            items=items,
+            options={
+                "picks_only": use_picks,
+                "extensions": sorted(allowed_exts),
+                "max_file_mb": limit_mb,
+                "include_all": bool(include_all),
+            },
+        )
+
+    def run_upload(self, plan: UploadPlan, progress: ProgressFn | None = None,
+                   cancel: CancelFn | None = None,
+                   environ: Mapping[str, str] | None = None) -> dict:
+        """Carry out a cloud upload plan. Never writes to the source or counts for format safety."""
+        if self.settings["cloud"]["method"] != "api":
+            raise ConfigError(
+                "Cloud API upload is not configured (set cloud.method to 'api')",
+                ui_reason="cloud_unset",
+            )
+        api = self.settings["cloud"]["api"]
+        # Fail fast on missing auth env var before creating a session in the ledger.
+        resolve_auth(api, environ)
+        with self._lock():
+            with self.ledger.tx():
+                sid = self.ledger.create_session(
+                    MODE_CLOUD_UPLOAD,
+                    plan.source.id,
+                    card_label(plan.source, [i.file for i in plan.items if i.file]),
+                    str(plan.source.root),
+                    plan.options,
+                )
+                for seq, item in enumerate(plan.to_upload):
+                    if item.file is None:
+                        continue
+                    fid = self.ledger.upsert_file(item.file)
+                    item.file.file_id = fid
+                    self.ledger.record_sighting(fid, plan.source.id, item.rel, item.file.mtime_ns)
+                    self.ledger.add_item(
+                        sid, seq, fid, item.rel, item.size, item.file.mtime_ns,
+                        ROLE_CLOUD, plan.endpoint, plan.target_key, plan.endpoint,
+                        item.filename,
+                    )
+            return self._execute_upload(sid, Path(plan.source.root), progress, cancel, environ)
+
     def resume(self, session_id: int, progress: ProgressFn | None = None,
-               cancel: CancelFn | None = None) -> dict:
+               cancel: CancelFn | None = None,
+               environ: Mapping[str, str] | None = None) -> dict:
         """Pick up a run that was cut short, from the journal."""
         session = self.ledger.get_session(session_id)
         if session is None:
@@ -575,6 +679,8 @@ class Engine:
         with self._lock():
             source_root = self._find_source(session)
             self.ledger.reopen_session(session_id)
+            if session["kind"] == MODE_CLOUD_UPLOAD:
+                return self._execute_upload(session_id, source_root, progress, cancel, environ)
             return self._execute(session_id, source_root, progress, cancel)
 
     def recover(self) -> list[dict]:
@@ -609,9 +715,15 @@ class Engine:
         with self._lock():
             pending = [i for i in self.ledger.items(session_id)
                        if i["state"] not in ("done", "skipped")]
-            for root, key in {(i["dest_root"], i["dest_volume_key"]) for i in pending}:
-                self._check_dest(Path(root), key)       # leftovers can only be removed if it is here
+            if session["kind"] != MODE_CLOUD_UPLOAD:
+                for root, key in {(i["dest_root"], i["dest_volume_key"]) for i in pending}:
+                    self._check_dest(Path(root), key)   # leftovers can only be removed if it is here
             for it in pending:
+                if session["kind"] == MODE_CLOUD_UPLOAD:
+                    self.ledger.update_item(int(it["id"]), state="skipped", temp_rel="",
+                                            error="run given up")
+                    dropped += 1
+                    continue
                 dest_root = Path(it["dest_root"])
                 if it["temp_rel"]:
                     old_temp = dest_root.joinpath(*PurePosixPath(it["temp_rel"]).parts)
@@ -733,6 +845,140 @@ class Engine:
             return self._run_items(sid, source_root, progress, cancel)
         finally:
             self._active.discard(sid)
+
+    def _execute_upload(self, sid: int, source_root: Path, progress: ProgressFn | None,
+                        cancel: CancelFn | None,
+                        environ: Mapping[str, str] | None = None) -> dict:
+        self._active.add(sid)
+        try:
+            return self._run_upload_items(sid, source_root, progress, cancel, environ)
+        finally:
+            self._active.discard(sid)
+
+    def _run_upload_items(self, sid: int, source_root: Path, progress: ProgressFn | None,
+                          cancel: CancelFn | None,
+                          environ: Mapping[str, str] | None = None) -> dict:
+        session = self.ledger.get_session(sid)
+        api_cfg = self.settings["cloud"]["api"]
+        all_items = self.ledger.items(sid)
+        todo = [i for i in all_items if i["state"] not in ("done", "skipped")]
+        total_files = len(all_items)
+        total_bytes = sum(int(i["src_size"]) for i in all_items)
+        state = {
+            "files_done": total_files - len(todo),
+            "bytes_done": sum(int(i["src_size"]) for i in all_items
+                              if i["state"] in ("done", "skipped")),
+        }
+        outcome, reason, why = "completed", "", ""
+        failures_in_a_row = 0
+
+        def emit(phase: str, rel: str, extra_bytes: int = 0) -> None:
+            if progress:
+                progress({"session": sid, "phase": phase, "file": rel,
+                          "files_done": state["files_done"], "files_total": total_files,
+                          "bytes_done": state["bytes_done"] + extra_bytes,
+                          "bytes_total": total_bytes})
+
+        for it in todo:
+            if cancel and cancel():
+                outcome, reason, why = "cancelled", "stopped by you", "cancelled"
+                break
+            item_id = int(it["id"])
+            try:
+                self._check_source(source_root, session["source_id"])
+                src = source_root.joinpath(*PurePosixPath(it["src_rel"]).parts)
+                filename = PurePosixPath(it["src_rel"]).name
+                file_row = self.ledger.get_file(int(it["file_id"]))
+                meta_vals = {
+                    "capture": file_row["capture"] if file_row else "",
+                    "make": file_row["make"] if file_row else "",
+                    "model": file_row["model"] if file_row else "",
+                }
+                self.ledger.update_item(item_id, state="copying",
+                                        attempts=int(it["attempts"]) + 1, error="", error_code="")
+                sent_so_far = {"n": 0}
+
+                def on_bytes(delta: int) -> None:
+                    sent_so_far["n"] += delta
+                    emit("upload", it["src_rel"], sent_so_far["n"])
+
+                emit("upload", it["src_rel"], 0)
+                result = upload_file(
+                    src,
+                    filename=filename,
+                    size=int(it["src_size"]),
+                    api_cfg=api_cfg,
+                    meta=meta_vals,
+                    opener=self.adapter.open_read,
+                    progress=on_bytes,
+                    cancel=cancel,
+                    environ=environ,
+                )
+                with self.ledger.tx():
+                    self.ledger.set_full_hash(int(it["file_id"]), result.sha256, ALGO)
+                    self.ledger.add_copy(
+                        int(it["file_id"]),
+                        ROLE_CLOUD,
+                        it["dest_volume_key"],
+                        it["dest_volume_name"],
+                        it["dest_root"],
+                        result.remote_key,
+                        int(it["src_size"]),
+                        result.sha256,
+                        ALGO,
+                        "verified",
+                        session_id=sid,
+                        item_id=item_id,
+                    )
+                    self.ledger.update_item(
+                        item_id,
+                        state="done",
+                        dest_rel=result.remote_key,
+                        src_hash=result.sha256,
+                        dst_hash=result.sha256,
+                        error="",
+                        error_code="",
+                    )
+                failures_in_a_row = 0
+            except Cancelled:
+                self.ledger.update_item(item_id, state="pending", error="stopped by you",
+                                        error_code="cancelled")
+                outcome, reason, why = "cancelled", "stopped by you", "cancelled"
+                break
+            except (UploadAuthError, SourceGone, NotPermitted, ConfigError) as exc:
+                outcome, reason, why = "interrupted", str(exc), exc.code
+                self.ledger.update_item(item_id, state="failed", error=str(exc),
+                                        error_code=exc.code)
+                break
+            except (UploadError, MuninnError, OSError) as exc:
+                self.ledger.update_item(item_id, state="failed", error=_describe(exc),
+                                        error_code=_failure_code(exc))
+                failures_in_a_row += 1
+                if failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
+                    outcome, why = "interrupted", "failures_in_a_row"
+                    reason = (f"{failures_in_a_row} files in a row could not be uploaded: "
+                              f"{_describe(exc)}")
+                    break
+            state["files_done"] += 1
+            state["bytes_done"] += int(it["src_size"])
+            emit("name", it["src_rel"])
+
+        counts = self.ledger.session_counts(sid)
+        if outcome == "completed" and counts.get("failed"):
+            outcome, why = "completed_with_errors", "some_failed"
+            reason = _count(counts["failed"], "file", "files") + " could not be uploaded"
+        receipt = ""
+        try:
+            receipt = str(self.write_receipt(sid))
+        except OSError:
+            pass
+        self.ledger.finish_session(sid, outcome, reason, receipt)
+        info = self.session_info(sid)
+        info["reason_code"] = why
+        info["card_copy"] = None
+        if progress:
+            progress({"session": sid, "phase": "finished", "state": outcome, "reason": reason})
+        return info
 
     def _run_items(self, sid: int, source_root: Path, progress: ProgressFn | None,
                    cancel: CancelFn | None) -> dict:
@@ -1018,7 +1264,8 @@ class Engine:
             day = datetime.fromisoformat(s["started_at"]).astimezone().date().isoformat()
         except ValueError:
             day = s["started_at"][:10]
-        kind = "field backup" if s["kind"] == MODE_BACKUP else "import"
+        kind = ("cloud upload" if s["kind"] == MODE_CLOUD_UPLOAD
+                else "field backup" if s["kind"] == MODE_BACKUP else "import")
         path = folder / f"{day} {s['source_label']} {kind} {session_id}.csv"
         tmp = path.with_suffix(".csv.tmp")
         with open(tmp, "w", newline="", encoding="utf-8") as fh:
@@ -2033,8 +2280,10 @@ def _went_to_backup(options: PlanOptions) -> bool:
 
 
 def _went_to(session) -> str:
-    """Which drive a run writes to: "backup" for the copy onto the backup drive,
-    "working" for every other run."""
+    """Which destination a run writes to: "cloud" for a cloud upload, "backup" for the
+    copy onto the backup drive, "working" for every other run."""
+    if session["kind"] == MODE_CLOUD_UPLOAD:
+        return "cloud"
     return "backup" if _run_options(session).get("to") in ("backup", "extra") else "working"
 
 
