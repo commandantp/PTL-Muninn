@@ -28,6 +28,7 @@ from .config import (Settings, apply_profile, deep_merge, find_profile, load_pro
 from .engine import Engine, Scan
 from .errors import ConfigError, MuninnError, not_permitted, refused
 from .planner import Plan, PlanOptions, preview_layout
+from .uploader import UploadPlan
 
 PROGRESS_EVERY = 0.08       # seconds between two progress events of the same request
 KEEP = 8                    # scans and plans remembered at once
@@ -60,6 +61,7 @@ class Server:
         self.write_lock = threading.Lock()
         self.scans: dict[str, Scan] = {}
         self.plans: dict[str, Plan] = {}
+        self.upload_plans: dict[str, UploadPlan] = {}
         self.ids = itertools.count(1)
 
     # ---- wire ----------------------------------------------------------------------
@@ -341,6 +343,37 @@ class Server:
             raise BadRequest("That plan is no longer known. Make the plan again.", plan_id=key)
         plan = self.plans.pop(key)        # a plan runs once
         return engine.run(plan, self._progress(rid), self._stop(rid))
+
+    def do_plan_upload(self, engine: Engine, params: dict, rid: Any) -> dict:
+        scan = self._scan(params)
+        exts = params.get("extensions")
+        if exts is not None and not (isinstance(exts, list) and all(isinstance(x, str) for x in exts)):
+            raise BadRequest("plan_upload needs extensions as a list of strings")
+        max_mb = params.get("max_file_mb")
+        if max_mb is not None and (isinstance(max_mb, bool) or not isinstance(max_mb, (int, float))):
+            raise BadRequest("plan_upload needs max_file_mb as a number")
+        picks_only = params.get("picks_only")
+        if picks_only is not None and not isinstance(picks_only, bool):
+            raise BadRequest("plan_upload needs picks_only as true or false")
+        plan = engine.plan_upload(
+            scan,
+            picks_only=picks_only,
+            extensions=exts,
+            max_file_mb=float(max_mb) if max_mb is not None else None,
+            include_all=bool(params.get("include_all")),
+        )
+        out = plan.to_json(with_items=bool(params.get("items")))
+        out["plan_id"] = self._keep(self.upload_plans, "upload-", plan)
+        out["scan_id"] = params["scan_id"]
+        return out
+
+    def do_run_upload(self, engine: Engine, params: dict, rid: Any) -> dict:
+        key = params.get("plan_id")
+        if key not in self.upload_plans:
+            raise BadRequest("That upload plan is no longer known. Make the plan again.",
+                             plan_id=key)
+        plan = self.upload_plans.pop(key)
+        return engine.run_upload(plan, self._progress(rid), self._stop(rid))
 
     def do_unfinished(self, engine: Engine, params: dict, rid: Any) -> dict:
         return {"unfinished": engine.recover()}

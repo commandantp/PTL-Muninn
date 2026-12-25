@@ -687,6 +687,17 @@ is recognised. Reads only.
 
 `reveal` `{path}` → `{}`. Shows a file in the file manager.
 
+### Cloud API upload
+
+`plan_upload` `{scan_id, picks_only?, extensions?, max_file_mb?, include_all?, items?}`
+→ `{plan_id, scan_id, mode: "cloud_upload", api_mode, endpoint, target_key, source, ready, options, summary, items?}`
+
+Plans a cloud upload using `cloud.method = "api"` and `cloud.api` settings (dry run: writes nothing and makes no network requests). Files already uploaded and verified to the same `target_key` are skipped unless `include_all` is `true`.
+
+`run_upload` `{plan_id}` → session summary (same shape as `run`, with `kind: "cloud_upload"` and `card_copy: null`).
+
+Carries out a planned cloud upload, journaling every item in the ledger so an interrupted or cancelled upload can be continued with `resume`. Auth tokens are read from the environment variable named in `cloud.api.auth_env` and never stored in settings, the ledger, or receipts. Progress events use `phase: "upload"` (and `"name"` after each file, then `"finished"`). Cloud copies are recorded with `role: "cloud"` and never count toward `safe_to_format`.
+
 ## A whole import, as the window does it
 
 ```

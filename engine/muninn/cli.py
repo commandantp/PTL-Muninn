@@ -295,6 +295,41 @@ def cmd_backup(engine: Engine, args) -> int:
     return _run(engine, args, MODE_BACKUP)
 
 
+def cmd_upload(engine: Engine, args) -> int:
+    scan = _scan(engine, args)
+    plan = engine.plan_upload(
+        scan,
+        picks_only=True if args.picks_only else None,
+        extensions=args.ext if args.ext else None,
+        max_file_mb=args.max_mb,
+        include_all=bool(args.all),
+    )
+    if args.json and not args.yes:
+        _say(json.dumps(plan.to_json(with_items=args.list), indent=2, ensure_ascii=False))
+        return 0
+    s = plan.summary()["summary"]
+    _say(f"Cloud upload ({plan.mode}) -> {plan.endpoint}")
+    _say(f"  {s['to_upload']} to upload ({human(s['bytes_to_upload'])}), "
+         f"{s['already_uploaded']} already uploaded, {s['not_pick']} not picks, "
+         f"{s['filtered_ext']} excluded extension, {s['too_large']} too large, "
+         f"{s['unreadable']} unreadable")
+    if args.list:
+        for it in plan.items:
+            mark = "upload" if it.action == "upload" else f"skip ({it.status})"
+            _say(f"  {mark:24} {it.rel} ({human(it.size)})")
+    if not args.yes:
+        _say("Nothing was uploaded. Add --yes to run it.")
+        return 0
+    result = engine.run_upload(plan, _progress("Uploading"))
+    _end_progress()
+    if args.json:
+        _say(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        _show_result(result)
+        _say("Note: cloud uploads do not count toward Safe to format.")
+    return 0 if result["state"] == "completed" else 1
+
+
 def cmd_runs(engine: Engine, args) -> int:
     waiting = {s["id"] for s in engine.recover()}
     for row in engine.ledger.sessions(limit=args.limit):
@@ -482,6 +517,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--to-backup-drive", action="store_true",
                     help="copy the card onto the backup drive, not the working drive")
     sp.add_argument("--yes", action="store_true", help="really copy")
+    sp = add("upload", cmd_upload, "upload files via the configured cloud API endpoint")
+    card(sp)
+    sp.add_argument("--picks-only", action="store_true", help="upload marked picks only")
+    sp.add_argument("--ext", action="append", metavar="EXT",
+                    help="only upload this extension (repeat for several, e.g. --ext JPG --ext PNG)")
+    sp.add_argument("--max-mb", type=float, default=None, metavar="MB",
+                    help="skip files larger than this size in MB")
+    sp.add_argument("--all", action="store_true",
+                    help="include files already uploaded to this endpoint")
+    sp.add_argument("--list", action="store_true", help="list every file")
+    sp.add_argument("--json", action="store_true")
+    sp.add_argument("--yes", action="store_true", help="really upload")
     sp = add("runs", cmd_runs, "past runs, and those that can be continued")
     sp.add_argument("--limit", type=int, default=20)
     sp = add("resume", cmd_resume, "continue a run that was cut short")
