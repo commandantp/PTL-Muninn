@@ -13,7 +13,7 @@ const S = {
   daysOpen: false, dayFiles: new Set(), failuresOpen: false,
   whereChoice: "", projects: [], projectsRoot: "", search: "", picked: null,
   project: { word: "", month: "", day: 0, values: {}, shown: null, from: "home", forImport: false },
-  draft: null, shown: null, firstSetup: false, setupStep: 1, folded: new Set(), returnTo: "home", settingsError: "",
+  draft: null, shown: null, tour: false, firstSetup: false, setupStep: 1, folded: new Set(), returnTo: "home", settingsError: "",
 };
 let runRequest = null;
 const CARD_SCREENS = ["card", "question", "pick", "done"];
@@ -87,7 +87,23 @@ async function refresh() {
   } catch (error) { fail(error); }
 }
 
+function tourSetup() {
+  clearTimeout(previewTimer);
+  previewTurn++;
+  S.tour = true;
+  show("welcome");
+}
+
+function endTour() {
+  Object.assign(S, { tour: false, firstSetup: false, screen: "settings" });
+  draftChanged();
+}
+
 function finishWelcome() {
+  if (S.tour) {
+    Object.assign(S, { firstSetup: true, setupStep: 1, folded: new Set(["takes"]), screen: "settings" });
+    return draftChanged();
+  }
   store.set("welcomeSeen", "yes");
   request("start", refresh);
 }
@@ -150,8 +166,8 @@ const issueOf = (field) => (S.shown?.issues || []).find((i) => i.field === field
 const driveEmpty = (d) => !d.name && !d.uuid && !d.path;
 const shownDrive = (role) => (S.shown?.drives || []).find((d) => d.role === role) || null;
 const workingAway = () => !driveEmpty(S.draft.working_drive) && shownDrive("working") && !shownDrive("working").connected;
-const canSave = () => S.shown && !S.shown.issues.length && !(S.firstSetup && workingAway());
-const drivesChosen = () => S.shown && !driveEmpty(S.draft.working_drive) && !workingAway()
+const canSave = () => S.shown && !S.shown.issues.length && !(S.firstSetup && !S.tour && workingAway());
+const drivesChosen = () => S.shown && !driveEmpty(S.draft.working_drive) && (S.tour || !workingAway())
   && !issueOf("working_drive") && !issueOf("backup_drive");
 
 function saveSettings() {
@@ -167,7 +183,7 @@ function saveSettings() {
       S.settingsError = failureSentence(error.code, error.details);
       return;
     }
-    S.firstSetup = false;
+    S.tour = S.firstSetup = false;
     if (S.returnTo === "card" || S.returnTo === "question" || S.returnTo === "pick") {
       Object.assign(S, { options: {}, mode: "clean_import" });
       await showCard();
@@ -199,7 +215,7 @@ async function lookForCard() {
 
 let checking = false;
 async function leaveIfCardGone() {
-  const shown = S.screen === "settings" ? S.returnTo : S.screen === "project" ? S.project.from : S.screen;
+  const shown = S.screen === "settings" || S.tour ? S.returnTo : S.screen === "project" ? S.project.from : S.screen;
   const id = S.scan?.scan_id;
   if (checking || !CARD_SCREENS.includes(shown) || S.working || S.learning || !id) return;
   checking = true;
@@ -207,7 +223,7 @@ async function leaveIfCardGone() {
     const answer = await call("source_present", { scan_id: id });
     // The answer took a moment: only if the same card is still shown and nothing began.
     if (answer.present !== false || S.scan?.scan_id !== id || S.working || S.learning) return;
-    if (S.screen === "settings") { if (CARD_SCREENS.includes(S.returnTo)) S.returnTo = "home"; }
+    if (S.screen === "settings" || S.tour) { if (CARD_SCREENS.includes(S.returnTo)) S.returnTo = "home"; }
     else if (S.screen === "project") S.project.from = "home";
     else if (CARD_SCREENS.includes(S.screen)) { S.before = null; await showHome(); }
   } catch { /* asked again in a moment */ } finally { checking = false; }

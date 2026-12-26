@@ -4,6 +4,8 @@ What changed in PTL Muninn, newest first.
 
 ## Unreleased
 
+- Replay the welcome and two setup screens from desktop Settings without
+  losing unsaved choices. The ten-second flight uses the Mac logo and timing.
 - Windows release builds can install signed updates after confirmation.
   Preview builds still link to GitHub for manual installation.
 - Windows can open Muninn when a card appears and check for new Windows

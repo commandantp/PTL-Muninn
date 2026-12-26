@@ -82,7 +82,7 @@ const windows = (() => {
       daily = automatic();
     },
     async save() {
-      if (!available || S.firstSetup) return true;
+      if (!available || (S.firstSetup && !S.tour)) return true;
       if (original !== card) {
         try {
           original = await invoke(card ? "enable" : "disable");

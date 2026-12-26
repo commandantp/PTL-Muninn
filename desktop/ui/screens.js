@@ -18,6 +18,8 @@ function h(tag, props = {}, ...children) {
 }
 
 const ICONS = {
+  calendar: "M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 14H9M14 14H15M8 17H9",
+  download: "M12 2V15M7 10L12 15L17 10M6 6H3V21H21V6H18",
   photo: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01", video: "M3 6h12v12H3zM15 11l6-4v10l-6-4z",
   folder: "M3 6h6l2 2h10v11H3z", folderIn: "M3 6h6l2 2h10v11H3zM12 11v5M9.8 14l2.2 2.2 2.2-2.2", folderAdd: "M3 6h6l2 2h10v11H3zM12 11v5M9.5 13.5h5",
   card: "M6 3h9l4 4v14H6zM9 6v3M12 6v3M15 7v2", drive: "M4 7h16v10H4zM7 14h6M17 14h.01", tray: "M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5",
@@ -127,11 +129,7 @@ function unfinishedPanel(run) {
 const SCREENS = {
   starting: () => page(t("starting.title"), t("starting.subtitle"), { mark: sdMark() }, meter(0, 0)),
 
-  welcome: () => page("PTL Muninn", t("welcome.tagline"), { mark: h("img", { src: "logo.png", width: 96, height: 96, alt: "" }) },
-    h(".stack", {}, [["import", "folderIn"], ["rename", "name"], ["protect", "shieldOk"]].map(([key, sign]) =>
-      h(".panel.between", { style: "justify-content:flex-start" }, h("span.amber", {}, icon(sign)),
-        h("div", {}, h("b", {}, t(`welcome.${key}.title`)), h(".sub", {}, t(`welcome.${key}.detail`)))))),
-    actions(button("start", t("welcome.start"), finishWelcome, { main: true }))),
+  welcome: welcomePage,
 
   home() {
     const o = S.overview, foot = h(".sub.center", {}, t("home.card"));
@@ -504,7 +502,8 @@ function settingsScreen() {
     return top(t("setup.drives.title"), t("setup.drives.subtitle"), drives, note, bar(t("common.continue"), () => { S.setupStep = 2; document.getElementById("main").scrollTop = 0; render(); }, !drivesChosen()));
   if (S.firstSetup) return top(t("setup.structure.title"), "", structure, bar(t("common.save"), saveSettings, !canSave()));
   return top(t("settings.title"), t("settings.subtitle"), caption("drive", t("settings.section.drives")), drives, note, caption("folder", t("settings.section.tree")), structure,
-    windows.controls(), h(".sub.select", {}, t("settings.kept_in", { path: S.dataDir })), bar(t("common.save"), saveSettings, !canSave()));
+    windows.controls(), h("button.link", { onclick: tourSetup, disabled: S.working }, t("settings.link.welcome")),
+    h(".sub.select", {}, t("settings.kept_in", { path: S.dataDir })), bar(t("common.save"), saveSettings, !canSave()));
 }
 
 /* ---- around the screen ---- */
@@ -512,7 +511,8 @@ function settingsScreen() {
 function header() {
   const quiet = ["starting", "welcome", "settings"].includes(S.screen);
   const free = ["card", "done"].includes(S.screen);
-  return [h(".logo", {}, h("img", { src: "logo.png", alt: "" }), h("b", {}, "PTL"), "Muninn"),
+  return [S.screen === "welcome" ? h(".introBack", {},
+    S.tour && h("button.btn.small", { onclick: endTour, disabled: S.working }, t("common.back"))) : h(".logo", {}, h("img", { src: "logo.png", alt: "" }), h("b", {}, "PTL"), "Muninn"),
     !quiet && S.drives.filter((d) => d.name).map((d) => h(".pill", { class: d.connected ? "" : "off", title: t(d.role === "backup" ? "settings.backup" : "settings.working") },
       h("span", {}, h("i.dot", { class: d.connected ? "" : "off" }), driveLabel(d.name)), free && d.connected && d.free > 0 && t("card.room.free", { size: bytes(d.free) }))),
     ["welcome", "settings"].includes(S.screen) && h("select", { "aria-label": t("language.label"), "data-key": "language", onchange(e) { language = e.target.value; store.set("language", language); if (S.screen === "settings") draftChanged(); render(); } },
@@ -531,6 +531,7 @@ function render() {
   const scroll = drawn === S.screen ? main.scrollTop : 0, inner = [...main.querySelectorAll("[style*=overflow]")].map((n) => n.scrollTop);
   document.documentElement.lang = language;
   document.getElementById("header").replaceChildren(...header().flat().filter(Boolean));
+  main.querySelector(".welcomeFilm")?.stop();
   main.replaceChildren(SCREENS[S.screen]());
   document.getElementById("footer").replaceChildren(t("credit.made_by"), " · ", t("credit.contribution", { name: "Sebus066" }), " · ", h("button", { onclick: () => bridge.openUrl("coffee") }, t("credit.coffee")));
   windows.badge();

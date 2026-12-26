@@ -48,8 +48,8 @@ Release builds with a configured updater key ask before installing a signed
 Windows update. See [Windows release instructions](../docs/RELEASING.md#windows-x64).
 Only stable releases with an x64 setup executable are offered.
 
-The desktop raven uses the Mac flight outline. The welcome, reading, copy and
-landing sequences are shorter adaptations. On a perch the raven reacts
+The desktop raven uses the Mac flight outline. The welcome follows the Mac’s ten-second film. Reading, copy and
+landing use the same wing geometry as the welcome. On a perch the raven reacts
 to the pointer, hops on click and falls asleep when idle. Ejection sends it
 back to the logo. Reduced motion disables these interactions. The choreography
 differs from SwiftUI.

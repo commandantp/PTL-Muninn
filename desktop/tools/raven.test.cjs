@@ -46,3 +46,47 @@ test("Huginn visits on the first eligible copy and never twice in an hour", () =
   assert.equal(vm.runInContext("visitHuginn()", ctx), false);
   assert.equal(vm.runInContext("visitHuginn()", ctx), false);
 });
+
+test("welcome follows the Mac arc, rests on the drive and returns to the card", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/welcome.js"), "utf8"), ctx);
+  const pose = t => ctx.welcomePose(t);
+  assert.equal(pose(0).x, 66);
+  assert.equal(pose(0).y, 84.8);
+  assert.equal(pose(2.53).x, 333.5);
+  assert.equal(pose(3).profile, 1);
+  assert.equal(pose(3).warm, 1);
+  assert.equal(pose(5.86).x, 66);
+  assert.deepEqual(pose(6.7), pose(0));
+  assert.deepEqual(pose(9.9), pose(0));
+  assert.ok(pose(1.38).x > 66 && pose(1.38).x < 333.5);
+});
+
+test("wing movement leaves the crown and tail of the rune in place", () => {
+  const { ctx } = visit(true);
+  const shape = vm.runInContext("sweptOutline(1, .9)", ctx);
+  assert.match(shape, /M 512.0 406.3/);
+  assert.match(shape, /L 512.0 813.7/);
+  assert.doesNotMatch(shape, /NaN|Infinity/);
+  assert.notEqual(shape, vm.runInContext("flight", ctx));
+});
+
+test("a settings tour keeps the draft and allows return even with a drive away", () => {
+  const ctx = vm.createContext({ render() {}, clearTimeout() {}, setTimeout() {} });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/model.js"), "utf8"), ctx);
+  const run = script => vm.runInContext(script, ctx);
+  run('S.screen = "settings"; S.returnTo = "home"; S.draft = { working_drive: {name: "away"} };');
+  run('S.shown = { issues: [], drives: [{role: "working", connected: false}] };');
+  const draft = run("S.draft");
+  run("tourSetup(); finishWelcome()");
+  assert.equal(run("S.setupStep"), 1);
+  assert.equal(run("drivesChosen()"), true);
+  run("S.setupStep = 2; closeSettings(); closeSettings()");
+  assert.equal(run("S.screen"), "welcome");
+  run("endTour()");
+  assert.equal(run("S.screen"), "settings");
+  assert.equal(run("S.tour"), false);
+  assert.equal(run("S.firstSetup"), false);
+  assert.equal(run("S.draft"), draft);
+  assert.equal(run("S.returnTo"), "home");
+});
