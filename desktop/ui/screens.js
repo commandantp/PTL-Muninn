@@ -119,7 +119,8 @@ const footButtons = (eject) => [
 function unfinishedPanel(run) {
   return h(".panel.stack.center", { style: "border-color:var(--amber)" },
     h("b", {}, t(run.kind === "field_backup" ? "unfinished.title.backup" : "unfinished.title.import")),
-    h(".sub", {}, t("unfinished.left", { n: run.left || 0 })),
+    h(".sub", {}, t("unfinished.left", { n: run.left || 0 }),
+      run.done != null && " " + t("unfinished.done", { n: run.done })),
     actions(button("drop", t("unfinished.drop"), () => giveUp(run.session)),
       button("resume", t("common.continue"), () => resume(run.session), { main: true })));
 }
@@ -145,7 +146,7 @@ const SCREENS = {
     const of = (key) => folders.find((f) => f.key === key) || { photos: 0, videos: 0, others: 0, path: "" };
     const cull = of("to_cull"), pick = of("to_import"), bin = of("to_delete");
     const toOrganize = clips?.videos || 0, waits = cull.photos + pick.photos + toOrganize > 0;
-    const sorted = o.sorted || {};
+    const sorted = o.sorted || {}, homes = sorted.folders || [];
     const titles = [];
     if (cull.photos) titles.push(t("home.title.cull", { n: cull.photos }));
     else if (pick.photos) titles.push(t("home.title.import", { n: pick.photos, folder: whole(lastPart(pick.path)) }));
@@ -162,10 +163,15 @@ const SCREENS = {
     const empty = rows.filter(([f]) => !size(f));
     const clearable = size(cull) > 0 && Boolean(sorted.kept || pick.photos);
     return page(titles.join("\n") || t(caughtUp ? "home.title.caught_up" : "home.title.empty"), subtitle, { mark: tile("tray") }, refused,
+      o.projects.length > 0 && caption("tray", t("home.main_inbox")),
       h(".stack", {}, rows.filter(([f]) => size(f)).map(row),
         empty.length > 0 && h("button.link", { onclick() { S.emptyOpen = !S.emptyOpen; render(); }, "aria-expanded": String(S.emptyOpen) },
           icon(S.emptyOpen ? "down" : "right"), t(S.emptyOpen ? "home.empty_folders.hide" : "home.empty_folders.show")),
         S.emptyOpen && empty.map(row)),
+      homes.length > 0 && h(".stack", {}, caption("check", t("home.kept")),
+        homes.slice(0, 2).map(f => folderRow("photo", { root: o.working.root, path: f.path },
+          t("count.photos", { n: f.photos }), false)),
+        homes.length > 2 && h(".sub", {}, t("home.more_folders", { n: homes.length - 2 }))),
       o.projects.length > 0 && h(".stack", {}, caption("folder", t("home.projects")), o.projects.map((p) => {
         const at = pastDay(p.last);
         return h(".between", { style: "align-items:center" }, choice("folder", readable(p.folder),
@@ -184,6 +190,8 @@ const SCREENS = {
     const cull = of("to_cull"), pick = of("to_import"), folder = whole(lastPart(of("to_delete").path)), kept = S.overview?.sorted?.kept || 0;
     const what = counted(cull.photos, cull.videos, cull.others);
     return page(t("clear.title", { what, folder }), t("clear.subtitle", { from: whole(lastPart(cull.path)), folder }), { mark: tile("trash") },
+      h(".panel.between", {}, line("photo", whole(lastPart(cull.path))), icon("right"),
+        h("div", {}, line("trash", folder), h(".sub", {}, t("clear.kept_there")))),
       h(".panel.stack", {}, line(kept ? "check" : "warn", kept ? t("clear.fact.kept", { n: kept }) : t("clear.fact.none"), kept ? "green" : "amber"),
         pick.photos > 0 && line("star", t("clear.fact.to_import", { n: pick.photos, folder: whole(lastPart(pick.path)) })),
         line("card", t("clear.fact.card"))),
@@ -444,7 +452,7 @@ function settingsScreen() {
   const drives = h(".set", {}, drive("working_drive", "working", t("settings.working")), drive("backup_drive", "backup", t("settings.backup")),
     hasBackup && [row(t("settings.backup_layout"), pickOne("import", "backup_layout", [["card", t("settings.backup_layout.card")], ["import", t("settings.backup_layout.import")]], t("settings.backup_layout"))),
       row(t("settings.backup_card" + like), pickOne("import", "backup_card", ["ask", "always", "never"].map((v) => [v, t("settings.backup_card." + v)]), t("settings.backup_card")),
-        h(".sub", {}, like ? t("settings.backup_layout.help") : t("settings.backup_card.help", { folder: f.card_backups })))]);
+        h(".sub", {}, like ? t("settings.backup_layout.help", { working: driveLabel(d.working_drive.path || d.working_drive.name) || t("settings.tree.drive") }) : t("settings.backup_card.help", { folder: f.card_backups })))]);
   const note = line("shieldOk", t(hasBackup ? "settings.safe.note" : "settings.safe.note.unset"));
 
   const legend = (...rows) => h(".legend", {}, rows.map(([code, key]) => [h("code.mono", {}, code), h("span", {}, t(key))]));
@@ -461,29 +469,40 @@ function settingsScreen() {
   const cameras = { per_camera: "settings.cameras.per_camera", action_apart: "settings.cameras.action_apart", together: "settings.cameras.together" };
   const modes = Object.entries(cameras).map(([v, key]) => [v, t(key)]);
   if (!cameras[d.video_cameras.mode]) modes.push([d.video_cameras.mode, d.video_cameras.mode]);
+  const sample = previewFolders(layout);
+  const projectExample = (index, field) => f[field]?.includes("{") && layout?.project_subfolders?.length === 2
+    ? layout.project_subfolders[index].slice(layout.project_folder.length + 1) : "";
   const folders = [legend([dates, "settings.legend.date"], ["{project}", "settings.legend.project"], ["{card_name}", "settings.legend.card_name"], ["/", "settings.legend.slash"]),
+    line("drive", driveEmpty(d.working_drive) ? t("settings.tree.drive") : driveLabel(d.working_drive.path || d.working_drive.name)),
     h(".tree", {}, node(0, "inbox", t("settings.tree.inbox")), node(1, "to_cull", t("settings.tree.to_cull")), node(1, "to_import", t("settings.tree.to_import")),
+      sample.month && h(".l2", {}, line("folder", sample.month), h(".sub", {}, t("settings.tree.pick_month"))),
       node(0, "videos_inbox", t("settings.tree.videos_inbox")), node(1, "to_organize", t("settings.tree.to_organize")), node(2, "day_folder", t("settings.tree.day"), layout?.day_folder),
       h(".l2", {}, h("span.muted", {}, t("settings.cameras.label")), pickOne("video_cameras", "mode", modes, t("settings.cameras.label"))),
+      sample.cameras.map(({ name, hint }, i) => h(".l3", {},
+        h("div", {}, line("folder", t(i ? "settings.tree.camera_b" : "settings.tree.camera_a")), example(name)),
+        h(".sub", {}, t("settings.tree." + hint)))),
       h(".l0", {}, h("span.muted", {}, t("settings.projects.label")), pickOne("folders", "project_folders", [["true", t("settings.projects.on")], ["false", t("settings.projects.off")]], t("settings.projects.label"))),
       f.project_folders ? [(f.project_words || []).map((w, i) => h(".l1", {}, h(".check", {}, ["name", "example"].map((key) => h("input", { type: "text", value: w[key] || "", placeholder: t("settings.words." + key), "aria-label": t("settings.words." + key), "data-key": key + i,
           class: key === "name" && issueOf("folders.project_words." + i) ? "bad" : "", oninput(e) { w[key] = e.target.value; draftChanged(); } }))),
         h("div", {}, h("button.btn.small", { title: t("settings.words.remove"), "aria-label": t("settings.words.remove"), onclick() { f.project_words.splice(i, 1); draftChanged(); } }, "×"), wrong("folders.project_words." + i)))),
         h(".l1", {}, h("div", {}, h("button.btn.small", { onclick() { (f.project_words ||= []).push({ name: "", example: "" }); draftChanged(); } }, t("settings.words.add"))), h(".sub", {}, t("settings.words.hint"))),
-        node(0, "month_folder", t("settings.tree.month"), layout?.project_folder), node(1, "lightroom", t("settings.tree.lightroom")), node(1, "project_videos", t("settings.tree.project_videos")),
+        node(0, "month_folder", t("settings.tree.month"), layout?.project_folder), node(1, "lightroom", t("settings.tree.lightroom"), projectExample(0, "lightroom")),
+        node(1, "project_videos", t("settings.tree.project_videos"), projectExample(1, "project_videos")),
         (f.project_extra || []).map((value, i) => h(".l1", {}, h("div", {}, h("input.mono", { type: "text", value, "data-key": "extra" + i, "aria-label": t("settings.tree.add"), class: issueOf("folders.project_extra." + i) ? "bad" : "",
-          oninput(e) { f.project_extra[i] = e.target.value; draftChanged(); } }), wrong("folders.project_extra." + i)),
+          oninput(e) { f.project_extra[i] = e.target.value; draftChanged(); } }), wrong("folders.project_extra." + i),
+          example(value.includes("{") && layout?.project_extra?.[i]?.slice(layout.project_folder.length + 1))),
         h("div", {}, h("button.btn.small", { title: t("settings.tree.remove"), "aria-label": t("settings.tree.remove"), onclick() { f.project_extra.splice(i, 1); draftChanged(); } }, "×")))),
-        h(".l1", {}, h("div", {}, h("button.btn.small", { onclick() { (f.project_extra ||= []).push(""); draftChanged(); } }, t("settings.tree.add"))), h(".sub", {}, t("settings.tree.more"))),
-        h(".l1", {}, h("b", {}, t("settings.project_photos.label")), pickOne("import", "project_photos", [["inbox", t("settings.project_photos.inbox", { inbox: f.inbox })], ["photo_folder", t("settings.project_photos.folder", { folder: f.lightroom })]], t("settings.project_photos.label"))),
-        h(".sub", { style: "display:block;margin-left:26px" }, d.import.project_photos === "photo_folder" ? t("settings.project_photos.folder.help", { folder: f.lightroom })
+        !S.firstSetup && (f.project_extra || []).length < 8 &&
+          h(".l1", {}, h("div", {}, h("button.btn.small", { onclick() { (f.project_extra ||= []).push(""); draftChanged(); } }, t("settings.tree.add"))), h(".sub", {}, t("settings.tree.more"))),
+        !S.firstSetup && h(".l1", {}, h("b", {}, t("settings.project_photos.label")), pickOne("import", "project_photos", [["inbox", t("settings.project_photos.inbox", { inbox: f.inbox })], ["photo_folder", t("settings.project_photos.folder", { folder: f.lightroom })]], t("settings.project_photos.label"))),
+        !S.firstSetup && h(".sub", { style: "display:block;margin-left:26px" }, d.import.project_photos === "photo_folder" ? t("settings.project_photos.folder.help", { folder: f.lightroom })
           : t("settings.project_photos.inbox.help", { switch: t("settings.where.ask"), inbox: f.inbox, to_cull: f.to_cull, to_import: f.to_import, videos: f.project_videos }))]
         : h(".sub", { style: "display:block" }, t("settings.tree.projects_off.hint")),
       node(0, "card_backups", t("settings.tree.card_backups")), node(1, "card_backup_folder", t("settings.tree.backup"), layout && lastPart(layout.card_backup)))];
 
   const section = t("settings.folders.title");
-  const takes = [line("ask", t("settings.takes.lead")), h("b", {}, t("settings.where.title")), check("import", "ask_where", t("settings.where.ask")),
-    h(".sub", {}, f.project_folders ? t("settings.where.help", { inbox: f.inbox, videos: f.videos_inbox, section }) : t("settings.where.off", { section })),
+  const takes = [line("ask", t("settings.takes.lead")), !S.firstSetup && [h("b", {}, t("settings.where.title")), check("import", "ask_where", t("settings.where.ask")),
+    h(".sub", {}, f.project_folders ? t("settings.where.help", { inbox: f.inbox, videos: f.videos_inbox, section }) : t("settings.where.off", { section }))],
     h("b", {}, t("settings.takes.marked")), h(".check", {}, t("settings.takes.stars"), pickOne("picks", "stars_min", [[0, t("settings.takes.stars.off")], ...[1, 2, 3, 4, 5].map((n) => [n, t("settings.takes.stars.n", { n })])], t("settings.takes.stars"))),
     check("picks", "color_labels", t("settings.takes.labels")), check("picks", "lightroom_flag", t("settings.takes.flag")), check("picks", "protected_in_camera", t("settings.takes.locked")),
     h(".sub", {}, t("settings.takes.marked.help", { to_import: f.to_import })),
@@ -491,19 +510,21 @@ function settingsScreen() {
     h("b", {}, t("settings.takes.xml.title")), check("names", "keep_clip_xml", t("settings.takes.xml")), h(".sub", {}, t("settings.takes.xml.help"))];
 
   const fold = (key, title, body) => {
-    const open = !S.folded.has(key), bad = !open && (S.shown?.issues || []).some((i) => i.field.startsWith(key === "takes" ? "picks" : key));
-    return h(".panel.stack", {}, h("button.fold", { "aria-expanded": String(open), "data-key": "fold:" + key, onclick() { if (open) S.folded.add(key); else S.folded.delete(key); render(); } }, icon(open ? "down" : "right"), title, bad && h("span.dot.warn")), open && body);
+    const bad = invalidSection(key), open = bad || !S.folded.has(key);
+    return h(".panel.stack", {}, h("button.fold", { disabled: bad, "aria-expanded": String(open), "data-key": "fold:" + key, onclick() { if (open) S.folded.add(key); else S.folded.delete(key); render(); } }, icon(open ? "down" : "right"), title, bad && h("span.dot.warn")), open && body);
   };
-  const structure = [fold("names", t("settings.names.title"), names), fold("folders", section, folders), fold("takes", t("settings.takes.title"), takes)];
+  const structure = [(!layout || S.firstSetup) && h(".sub", { class: layout ? "" : "amber" },
+    t(layout ? "settings.tree.intro" : "settings.example.none")), fold("names", t("settings.names.title"), names), fold("folders", section, folders), fold("takes", t("settings.takes.title"), takes)];
   const bar = (label, onclick, off) => h(".bar", {}, h("button.btn", { onclick: closeSettings, disabled: S.working, "data-key": "close" }, t("common.back")),
     h(".sub.amber.center", {}, S.settingsError || (S.shown?.issues.some((i) => i.code !== "missing") ? t("settings.fix") : "")), h("button.btn.main", { onclick, disabled: off || S.working, "data-key": "save" }, label));
   const top = (title, subtitle, ...body) => { const p = page(title, subtitle, {}, ...body); p.classList.add("top"); return p; };
   if (S.firstSetup && S.setupStep === 1)
     return top(t("setup.drives.title"), t("setup.drives.subtitle"), drives, note, bar(t("common.continue"), () => { S.setupStep = 2; document.getElementById("main").scrollTop = 0; render(); }, !drivesChosen()));
-  if (S.firstSetup) return top(t("setup.structure.title"), "", structure, bar(t("common.save"), saveSettings, !canSave()));
+  if (S.firstSetup) return top(t("setup.structure.title"), "", structure, bar(t("common.continue"), saveSettings, !canSave()));
   return top(t("settings.title"), t("settings.subtitle"), caption("drive", t("settings.section.drives")), drives, note, caption("folder", t("settings.section.tree")), structure,
-    windows.controls(), h("button.link", { onclick: tourSetup, disabled: S.working }, t("settings.link.welcome")),
-    h(".sub.select", {}, t("settings.kept_in", { path: S.dataDir })), bar(t("common.save"), saveSettings, !canSave()));
+    caption("gear", t("settings.section.more")), windows.controls(), h("button.link", { onclick: tourSetup, disabled: S.working }, t("settings.link.welcome")),
+    h("button.link", { onclick: () => bridge.report("").catch(e => console.error(e)) }, t("report.menu")),
+    h(".sub.select", {}, t("settings.kept_in", { path: S.dataDir + (S.dataDir.includes("\\") ? "\\" : "/") + "settings.json" })), bar(t("common.save"), saveSettings, !canSave()));
 }
 
 /* ---- around the screen ---- */

@@ -4,6 +4,8 @@ What changed in PTL Muninn, newest first.
 
 ## Unreleased
 
+- The desktop inbox links to photos in their final folders. Settings show
+  the engine's camera and project examples, and offer a problem report.
 - Replay the welcome and two setup screens from desktop Settings without
   losing unsaved choices. The ten-second flight uses the Mac logo and timing.
 - Windows release builds can install signed updates after confirmation.

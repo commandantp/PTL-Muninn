@@ -162,6 +162,32 @@ function draftChanged() {
   render();
 }
 
+// Draw the examples the engine returned, including only folders below the day.
+// An invalid pattern may temporarily leave the preview without a layout.
+function previewFolders(layout) {
+  const parts = path => (path || "").split(/[\\/]/).filter(Boolean);
+  const pick = parts(layout?.pick);
+  function belowDay(path) {
+    const all = parts(path), day = all.indexOf(layout?.day_folder);
+    return day < 0 ? [] : all.slice(day + 1, -1);
+  }
+  const main = belowDay(layout?.video), action = belowDay(layout?.action_video);
+  let same = 0;
+  while (same < action.length && main[same] === action[same]) same++;
+  const cameras = main.map(name => ({ name, hint: "camera" }));
+  for (const name of action.slice(same)) cameras.push({ name, hint: main.length ? "camera_other" : "action" });
+  return { month: pick.length > 3 ? pick.at(-2) : "", cameras };
+}
+
+function invalidSection(key) {
+  return (S.shown?.issues || []).some(({ field }) => {
+    if (key === "names") return field.startsWith("names.") && field !== "names.keep_clip_xml";
+    if (key === "takes") return field.startsWith("picks.") || field === "import.old_photos" ||
+      field === "names.keep_clip_xml";
+    return field.startsWith("folders.") || field.startsWith("video_cameras") || field === "import.project_photos";
+  });
+}
+
 const issueOf = (field) => (S.shown?.issues || []).find((i) => i.field === field) || null;
 const driveEmpty = (d) => !d.name && !d.uuid && !d.path;
 const shownDrive = (role) => (S.shown?.drives || []).find((d) => d.role === role) || null;
