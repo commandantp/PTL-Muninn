@@ -217,6 +217,8 @@ struct SettingsScreen: View {
                 }
             }
             .padding(.bottom, 4)
+            Switch(on: Binding(get: { model.croaks }, set: { model.setCroaks($0) }), label: t("settings.croak"))
+                .padding(.bottom, 4)
             UpdatesSwitch()
             HStack(spacing: 10) {
                 Text(t("language.label")).font(.system(size: 13)).foregroundStyle(Theme.muted)

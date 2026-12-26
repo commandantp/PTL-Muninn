@@ -328,6 +328,7 @@ built from the engine's codes and counts.
 | `Updates.swift` | Sparkle's updater (`Updates`, started only in an app that has a feed and a key), the menu item, and the trials without a person (`--update-trial`) |
 | `Install.swift` | "Move Muninn to your Applications folder?" (`MoveScreen`) and the move itself (`Install`): the real place of the app, the copy, the Trash, the relaunch, the eject |
 | `CardSwitch.swift` | "Open Muninn when a memory card goes in": the switch as macOS has it, the choice Muninn remembers, what each start puts back (`CardSwitch`), and its check on a double of macOS (`--card-switch-check`) |
+| `Croak.swift` | the raven's croak when a card is done: when it is earned (`Croak.earned`), the switch in Settings, More, kept in the app's own defaults, and the sound (`Resources/raven-croak.wav`) |
 | `../MuninnCards/main.swift` | the card watcher, a program of its own (`Contents/MacOS/muninn-cards`), below |
 | `SelfTest.swift`, `Snapshots.swift` | the two ways to check the window without a person (below) |
 
@@ -701,6 +702,17 @@ characters of its standard error. When the app's own Python fails it, no
 other Python is tried (decision 58): the error `own_python` carries the
 reason to the failure screen. Every step,
 and how to publish, is in [RELEASING.md](RELEASING.md).
+
+### The croak when a card is done
+
+As the done screen comes up, `AppModel` plays the croak once if every run of
+the operation (the import, and the copy of the card that followed it by
+itself) is `completed` with nothing failed and nothing left; a field backup
+counts too (decision 62). With "Always", it comes after the copy, not between
+the two. Any other end is silent. `AppModel.croak` is set by the real window
+only: pictures are silent, and `--selftest` counts the croaks and fails when
+the number is not the one the runs earned. `--raven-check` holds the rule and
+the sound file to what is said here.
 
 ### Opening when a card goes in
 

@@ -160,6 +160,10 @@ final class AppModel: ObservableObject {
     @Published var opensOnCardWaits = false
     /// What macOS answered when the watcher could not be turned on or off.
     @Published var opensOnCardProblem = ""
+    /// "Play a raven's croak when a card is done" (decision 62): this Mac's too.
+    @Published var croaks = true
+    /// Plays the croak. Only the real window has one: trials count, pictures are silent.
+    var croak: (() -> Void)?
     @Published var scan: JSONValue = .null
     @Published var plan: JSONValue = .null
     @Published var readDone = 0
@@ -468,6 +472,13 @@ final class AppModel: ObservableObject {
             }
             readOpensOnCard()
         }
+    }
+
+    /// Muninn croaks once as it is turned on, so the person knows what they chose.
+    func setCroaks(_ on: Bool) {
+        croaks = on
+        if remember { Croak.set(on) }
+        if on { croak?() }
     }
 
     func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
@@ -1334,6 +1345,7 @@ final class AppModel: ObservableObject {
                 }
                 drives = try await client.call("drives")["drives"].array
                 screen = .done
+                if croaks, Croak.earned(by: [before, outcome]) { croak?() }
             } else {
                 screen = .stopped
             }

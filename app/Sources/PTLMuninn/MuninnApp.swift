@@ -75,6 +75,9 @@ struct MuninnApp: App {
             RootView(model: model)
                 .onAppear {
                     delegate.model = model
+                    model.croaks = Croak.isOn()
+                    let voice = Croak()
+                    model.croak = { voice.play() }
                     if let i = CommandLine.arguments.firstIndex(of: "--card"),
                        i + 1 < CommandLine.arguments.count {
                         model.cardFolder = CommandLine.arguments[i + 1]

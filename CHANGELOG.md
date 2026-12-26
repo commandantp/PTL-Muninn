@@ -2,6 +2,13 @@
 
 What changed in PTL Muninn, newest first.
 
+## Next version
+
+- **Muninn croaks when a card is done.** A short raven's call, once every file
+  was copied and checked, and after the copy to the backup drive when that
+  copy starts by itself. If a file could not be copied, or the import stopped,
+  it stays silent. A switch in Settings, under More, turns it off.
+
 ## 1.0.3 (2026-12-21)
 
 - **Muninn now keeps its settings and history in the standard Mac location.

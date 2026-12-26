@@ -18427,6 +18427,53 @@
         }
       }
     },
+    "settings.croak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play a raven's croak when a card is done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire croasser le corbeau quand une carte est terminée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer graznar al cuervo cuando una tarjeta esté lista"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Raben krächzen lassen, wenn eine Karte fertig ist"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードの処理が完了したらカラスの鳴き声を鳴らす"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储卡处理完成时播放渡鸦叫声"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fazer o corvo grasnar quando um cartão estiver pronto"
+          }
+        }
+      }
+    },
     "settings.data.old_name": {
       "extractionState": "manual",
       "localizations": {

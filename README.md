@@ -244,7 +244,8 @@ Later, in the settings (the gear button): "Ask where to import" (Settings, 3)
 can be turned off to send every clean import to the main inbox without a
 question, "In a project, photos go to" (Settings, 2) says where its photos
 land, and "Open Muninn when a memory card goes in" (Settings, More) opens the
-app for you.
+app for you. "Play a raven's croak when a card is done", there too, can be
+turned off.
 
 **Each card**
 

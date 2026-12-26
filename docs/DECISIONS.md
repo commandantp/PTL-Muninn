@@ -1557,3 +1557,28 @@ not go back to one), so the same repair serves both.
 Tests: `PTLMuninn --card-switch-check`. What macOS itself does can only be seen
 in a real update of an installed app: the log line of `CardSwitch` says what
 each start did.
+
+## 62. The raven croaks when a card is done (2026-12-26)
+
+Pierre asked for "a raven sound like croa croa when it is done importing a
+card".
+
+- **Only when all went well.** Someone who hears it is not looking at the
+  screen and may format the card next. One file that failed, a run that was
+  stopped or cut short: silence, which means "come and look".
+- **Once for the whole operation.** With the copy to the backup drive set to
+  "Always", it comes after that copy. A field backup croaks too: silence after
+  one would sound like a failure.
+- **It does not say "Safe to format".** It says that what was asked is done;
+  the done screen still says what the card lacks.
+- **A switch, on at first**, in Settings, More: cards are also imported in
+  churches and in shared offices. It is this Mac's, so it is in the app's own
+  defaults, like the language, and not in `settings.json`. Turning it on plays
+  the croak once.
+- **The sound must be one that anyone may pass on**, since the app is under
+  GPL-3.0: made by `branding/raven-croak/make_croak.py`, with no recording in
+  it. Recordings under a non-commercial license (xeno-canto, Animal Diversity
+  Web) or from a music subscription were left aside.
+
+Tests: `PTLMuninn --raven-check` (the rule, the switch, the file) and
+`--selftest --do`, which counts the croaks of a whole import.

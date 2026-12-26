@@ -183,6 +183,9 @@ enum SelfTest {
         } else if cardCopy {
             return fail(model, "--card-copy needs a backup drive in the settings")
         }
+        // The croak is counted, never heard: once for each operation that went well.
+        var croaks = 0
+        model.croak = { croaks += 1 }
         if !model.unfinishedRun.isNull {
             say("continuing run \(model.unfinishedRun["session"].int)")
             model.resume(model.unfinishedRun["session"].int)
@@ -217,6 +220,7 @@ enum SelfTest {
                 let r = model.result
                 say("stopped: \(r["state"].string), \(r["done"].int) of \(r["files"].int) done, "
                     + "\(r["left"].int) left, reason: \(Sentences.stop(r, drive: model.driveName))")
+                guard croaks == 0 else { return fail(model, "it croaked for a run that stopped") }
                 if cancelSent, !resumed {
                     resumed = true
                 } else if args.contains("--resume-when-back"), comebacks < 3 {
@@ -254,6 +258,10 @@ enum SelfTest {
                 say("safe copies: \(model.safe["copies"].int) of 2, safe: \(model.safe["safe"].bool), "
                     + "\(reasons(model))")
                 places(model)
+                let earned = Croak.earned(by: [model.before, r]) ? 1 : 0
+                say("croaks: \(croaks)")
+                guard croaks == earned else { return fail(model, "the croak should have come \(earned) times") }
+                croaks = 0
                 if cardCopy, model.before.isNull, !copy.isNull {
                     cardCopy = false
                     phases = []
