@@ -690,6 +690,20 @@ other Python is tried (decision 58): the error `own_python` carries the
 reason to the failure screen. Every step,
 and how to publish, is in [RELEASING.md](RELEASING.md).
 
+### Windows desktop integration
+
+The Tauri window has four fixed actions for the bundled Windows helper in
+`desktop/src-tauri/windows.py`. Status reads the current user's startup entry.
+Enabling it starts one background process using pythonw. Disabling it or
+uninstalling removes the entry, which tells the process to exit. Every two
+seconds it compares local drive letters and volume serials. On an arrival the
+engine's list_sources filters out working and backup drives using an in-memory
+ledger. Only the window can initiate an import.
+
+The fourth action checks public GitHub release metadata for a stable Windows
+x64 installer. The window can open the project's releases page. It never
+executes a downloaded file.
+
 ### Opening when a card goes in
 
 macOS cannot open an app when a drive is plugged in. The app carries a second,

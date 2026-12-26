@@ -33,8 +33,22 @@ On the system the app is for, with Rust, Node and Python 3.12 or later:
 `.github/workflows/desktop.yml` does it on both, tests the engine, installs the app and
 opens it.
 
-## Not there, compared with the Mac app
+## Windows preview
 
-- The raven's animation.
-- Opening by itself when a card goes in, and updates from inside the app.
-- A signature: Windows shows a SmartScreen warning at the first start.
+The x64 installer is in `src-tauri/target/release/bundle/nsis/`. It installs
+for the current user. This build is unsigned and Windows may warn at launch.
+Try it with expendable files and check both copies independently before
+erasing a card. See [issue 3](https://github.com/commandantp/PTL-Muninn/issues/3)
+about cards that share an identifier.
+
+After setup, Settings has two opt-in controls. Card detection runs in the
+background at sign-in until disabled or uninstalled. Update checks run daily
+while the window is open. The version button opens GitHub for manual installation.
+Only stable releases with an x64 setup executable are offered.
+
+The desktop raven uses the Mac flight outline. The welcome, reading, copy and
+landing sequences are shorter adaptations. The Mac's full set of interactive
+animations and signed update installation are still missing.
+
+Run `python desktop/src-tauri/test_windows.py` for the helper tests and
+`cargo test --release` in `desktop/src-tauri` for the native tests.

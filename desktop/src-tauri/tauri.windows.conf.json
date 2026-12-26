@@ -3,7 +3,9 @@
     "targets": [
       "nsis"
     ],
+    "windows": { "nsis": { "installerHooks": "hooks.nsh" } },
     "resources": {
+      "windows.py": "windows.py",
       "parts/python": "python",
       "parts/exiftool": "exiftool",
       "parts/engine": "engine",

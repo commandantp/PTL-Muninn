@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "PTL Muninn",
   "version": "1.0.3",
-  "identifier": "io.github.sebus066.ptl-muninn",
+  "identifier": "com.github.commandantp.ptl-muninn",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
@@ -15,7 +15,7 @@
   },
   "bundle": {
     "active": true,
-    "publisher": "Sebus066 (community build)",
+    "publisher": "PTL Muninn contributors",
     "copyright": "GPL-3.0. Made by Pierre T. Lambert. Windows and Linux window: Sebus066.",
     "category": "Photography",
     "shortDescription": "Import and back up memory cards",

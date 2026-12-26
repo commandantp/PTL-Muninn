@@ -213,6 +213,7 @@ fn open_path(root: String, path: String) -> Result<(), String> {
 fn open_url(which: String) -> Result<(), String> {
     match which.as_str() {
         "coffee" => browse(COFFEE),
+        "releases" => browse("https://github.com/commandantp/PTL-Muninn/releases"),
         _ => Err("unknown address".into()),
     }
 }
@@ -261,6 +262,25 @@ async fn eject(root: String) -> Result<(), String> {
     card::eject(&root)
 }
 
+/// The packaged helper accepts no paths or URLs from the page.
+#[tauri::command]
+async fn desktop_action(app: AppHandle, action: String) -> Result<Value, String> {
+    if !cfg!(windows) || !matches!(action.as_str(), "status" | "enable" | "disable" | "updates") {
+        return Err("unsupported action".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let parts = parts(&app)?;
+        let helper = parts.engine.with_file_name("windows.py");
+        let output = clean(&mut Command::new(parts.python))
+            .args(["-I", "-B"]).arg(helper).arg(action).arg(env!("CARGO_PKG_VERSION"))
+            .output().map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).into_owned());
+        }
+        serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())
+    }).await.map_err(|e| e.to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -272,7 +292,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Engine::default())
         .invoke_handler(tauri::generate_handler![engine_start, engine_send, keep_awake, open_path, open_url,
-            report_problem, choose_folder, eject])
+            desktop_action, report_problem, choose_folder, eject])
         .run(tauri::generate_context!())
         .expect("the window could not start");
 }

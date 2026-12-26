@@ -4,6 +4,10 @@ What changed in PTL Muninn, newest first.
 
 ## Unreleased
 
+- Windows can open Muninn when a card appears and check for new Windows
+  installers on GitHub. Both options start off. The desktop raven now follows
+  reading and copying, with support for reduced motion.
+
 - **A window for Windows and Linux**, in `desktop/`: the same engine, the same
   steps and the same seven languages as on the Mac. TabouretLudique tried it on
   Windows 11 with two real memory cards; on Linux it has not yet been tried

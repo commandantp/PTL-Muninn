@@ -64,6 +64,7 @@ async function start() {
   render();
   try {
     await bridge.start();
+    windows.start();
     watchTheCard();
     watchHome();
     await refresh();
@@ -110,6 +111,7 @@ async function loadSettings() {
   const cards = new Set((await call("sources")).sources.map((s) => s.root));
   // Without the cards. A second disk inside the computer can be a working drive too.
   S.volumes = (await call("drives")).volumes.filter((v) => !cards.has(v.mount_point));
+  await windows.load();
   S.draft = draftOf(S.settings);
   S.settingsError = "";
   S.shown = await call("preview", { patch: S.draft, place: t("example.project") });
@@ -159,6 +161,7 @@ function saveSettings() {
     try {
       S.settings = (await call("set_settings", { patch: S.draft })).settings;
       await call("bind_drives");
+      if (!await windows.save()) return;
     } catch (error) {
       if (error.code !== "config") throw error;
       S.settingsError = failureSentence(error.code, error.details);

@@ -165,6 +165,9 @@ in `Card Backups` included.
 
 ## Install
 
+**Windows x64 preview.** See the [desktop build and testing notes](desktop/README.md).
+The instructions below are for macOS.
+
 Download **[PTL-Muninn.dmg](https://github.com/commandantp/PTL-Muninn/releases/latest/download/PTL-Muninn.dmg)**
 from the latest release, open it and drag PTL Muninn into Applications. The app
 is signed and notarized by Apple, runs on Apple Silicon and Intel, and carries

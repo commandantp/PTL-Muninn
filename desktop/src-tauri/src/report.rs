@@ -1,8 +1,8 @@
 //! "Report a problem": the address of a new issue, already filled in. Nothing is sent: the
 //! browser shows it, and the person reads it, adds to it, and posts it, or not.
 
-/// This window is a community build: its problems go to its own page, not to the Mac app's.
-const PAGE: &str = "https://github.com/sebus066/PTL-Muninn/issues/new";
+/// Open an editable issue in the project repository.
+const PAGE: &str = "https://github.com/commandantp/PTL-Muninn/issues/new";
 
 /// Only letters, digits and -._~ stay as they are.
 fn encoded(text: &str) -> String {

@@ -61,5 +61,41 @@
     "ja": "協力：{name}",
     "zh-Hans": "贡献：{name}",
     "pt-BR": "Contribuição: {name}"
+  },
+  "windows.current": {
+    "en": "No newer Windows release found.",
+    "fr": "Aucune version Windows plus récente.",
+    "es": "No hay una versión más reciente para Windows.",
+    "de": "Keine neuere Windows-Version gefunden.",
+    "ja": "新しい Windows 版はありません。",
+    "zh-Hans": "未找到更新的 Windows 版本。",
+    "pt-BR": "Nenhuma versão mais recente para Windows."
+  },
+  "windows.error": {
+    "en": "Couldn’t check for updates.",
+    "fr": "Impossible de vérifier les mises à jour.",
+    "es": "No se pudieron buscar actualizaciones.",
+    "de": "Suche nach Updates fehlgeschlagen.",
+    "ja": "更新を確認できませんでした。",
+    "zh-Hans": "无法检查更新。",
+    "pt-BR": "Não foi possível verificar atualizações."
+  },
+  "windows.notice": {
+    "en": "Checks GitHub daily. Install from the releases page.",
+    "fr": "Vérification quotidienne sur GitHub. Installation depuis la page des versions.",
+    "es": "Consulta GitHub a diario. Instala desde la página de versiones.",
+    "de": "Tägliche Suche auf GitHub. Installation über die Release-Seite.",
+    "ja": "毎日 GitHub を確認します。リリースページからインストールしてください。",
+    "zh-Hans": "每天检查 GitHub。请从发布页面安装。",
+    "pt-BR": "Verifica o GitHub diariamente. Instale pela página de versões."
+  },
+  "windows.startup": {
+    "en": "Starts a background card detector at sign-in.",
+    "fr": "Lance la détection des cartes en arrière-plan à l’ouverture de session.",
+    "es": "Inicia la detección en segundo plano al iniciar sesión.",
+    "de": "Startet die Kartenerkennung bei der Anmeldung im Hintergrund.",
+    "ja": "サインイン時にバックグラウンドでカード検出を開始します。",
+    "zh-Hans": "登录时在后台启动存储卡检测。",
+    "pt-BR": "Inicia a detecção de cartões em segundo plano ao entrar."
   }
 }
