@@ -45,7 +45,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb dbus imagemagick xdg-utils udisks2
-      - run: node --test desktop/tools/raven.test.cjs
+      - run: node --test desktop/tools/raven.test.cjs desktop/tools/windows.test.cjs
       - run: python desktop/src-tauri/test_windows.py
         if: matrix.name == 'windows'
       - run: python desktop/tools/strings.py
@@ -85,6 +85,33 @@ jobs:
           if (-not $engine) { Write-Error 'the window did not start the engine'; exit 1 }
           Stop-Process -Name ptl-muninn; Start-Sleep 5
           if (Get-Process -Id $engine.ProcessId -ErrorAction SilentlyContinue) { Write-Error 'the engine outlived the window'; exit 1 }
+
+      - name: Preserve card detection through a Windows upgrade and remove it on uninstall
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\PTL Muninn"
+          $setup = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          function Get-CardWatchers {
+            Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" |
+              Where-Object { $_.ExecutablePath -eq "$app\python\pythonw.exe" -and $_.CommandLine -match 'windows\.py.*watch' }
+          }
+          function Test-CardWatcher {
+            $enabled = & "$app\python\python.exe" -I -B "$app\windows.py" status
+            if ($enabled -ne 'true') { throw 'card detection is disabled' }
+            Start-Sleep 4
+            if (@(Get-CardWatchers).Count -ne 1) { throw 'expected one watcher' }
+          }
+          & "$app\python\python.exe" -I -B "$app\windows.py" enable
+          Test-CardWatcher
+          $upgrade = Start-Process $setup.FullName -ArgumentList '/S','/UPDATE' -PassThru
+          if (!$upgrade.WaitForExit(120000) -or $upgrade.ExitCode) { throw 'upgrade failed' }
+          Test-CardWatcher
+          Start-Process "$app\uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          if (Get-CardWatchers) { throw 'watcher survived uninstall' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if ($run.'PTL Muninn Cards') { throw 'startup entry survived uninstall' }
 
       - name: Install it and open it (Linux)
         if: matrix.name == 'linux'

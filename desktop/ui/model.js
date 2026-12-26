@@ -64,7 +64,7 @@ async function start() {
   render();
   try {
     await bridge.start();
-    windows.start();
+    await windows.start();
     watchTheCard();
     watchHome();
     await refresh();

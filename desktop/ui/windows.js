@@ -4,21 +4,62 @@ const windows = (() => {
   const available = window.__TAURI__ && navigator.userAgent.includes("Windows");
   const invoke = (action) => window.__TAURI__.core.invoke("desktop_action", { action });
   let card, original, daily, checking = false, release = "", result = "";
+  const signedUpdate = version => window.__TAURI__.core.invoke("signed_update", { version });
+  let info = null, installing = false;
+  const idle = () => !S.working && !S.learning && !S.firstSetup &&
+    ["settings", "card", "home", "done", "stopped"].includes(S.screen);
   const automatic = () => store.get("daily") === "yes";
 
   async function check() {
-    if (checking) return;
+    if (!info || checking || installing) return;
     checking = true;
     result = "";
     if (S.screen === "settings") render();
     try {
-      release = await invoke("updates");
+      release = info.signed ? await signedUpdate(null) : await invoke("updates");
       result = release ? "" : "windows.current";
       store.set("checked", String(Date.now()));
       store.set("release", release);
-    } catch { result = "windows.error"; }
+      store.set("checkedVersion", info.version);
+    } catch {
+      release = "";
+      store.set("release", "");
+      result = "windows.error";
+    }
     checking = false;
     render();
+  }
+
+  function offer() {
+    if (!release || !idle() || checking || installing) return;
+    if (!info.signed) return bridge.openUrl("releases");
+    const version = release;
+    const dialog = h("dialog.panel", { "aria-labelledby": "update-title" },
+      h("h2", { id: "update-title" }, "PTL Muninn " + version),
+      h("p", { role: "status" }, t("windows.confirm")),
+      h(".actions", {},
+        h("button.btn", { autofocus: true, onclick: () => dialog.close() }, t("common.cancel")),
+        h("button.btn.main", { onclick: async () => {
+          if (!idle() || installing || checking || version !== release) return dialog.close();
+          S.working = installing = true;
+          dialog.querySelector(".actions").hidden = true;
+          dialog.querySelector("p").textContent = t("windows.installing");
+          try {
+            await signedUpdate(version);
+          } catch {
+            dialog.querySelector("p").textContent = t("windows.failed");
+            dialog.querySelector(".actions").replaceChildren(
+              h("button.btn", { onclick: () => dialog.close() }, t("common.back")));
+            dialog.querySelector(".actions").hidden = false;
+          } finally {
+            S.working = installing = false;
+            render();
+          }
+        } }, t("windows.install"))));
+    dialog.addEventListener("cancel", e => { if (installing) e.preventDefault(); });
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   function scheduled() {
@@ -26,9 +67,12 @@ const windows = (() => {
   }
 
   return {
-    start() {
+    async start() {
       if (!available) return;
-      release = store.get("release") || "";
+      info = await invoke("info").catch(() => null);
+      if (!info) return;
+      if (store.get("checkedVersion") === info.version) release = store.get("release") || "";
+      else store.set("checked", "0");
       scheduled();
       setInterval(scheduled, 3600000);
     },
@@ -53,8 +97,8 @@ const windows = (() => {
       return true;
     },
     badge() {
-      if (available && release) document.getElementById("header").append(
-        h("button.btn.small", { onclick: () => bridge.openUrl("releases") }, "↑ " + release));
+      if (available && release && idle() && !checking) document.getElementById("header").append(
+        h("button.btn.small", { onclick: offer }, "↑ " + release));
     },
     controls() {
       if (!available) return null;
@@ -64,8 +108,8 @@ const windows = (() => {
         toggle("settings.card_opens", card, e => { card = e.target.checked; }),
         h(".sub", {}, t(card === null ? "failure.ui.auto_open" : "windows.startup")),
         toggle("settings.updates", daily, e => { daily = e.target.checked; }),
-        h(".sub", {}, t("windows.notice")),
-        h(".check", {}, h("button.btn.small", { disabled: checking, onclick: check }, t("settings.updates.check_now")),
+        h(".sub", {}, info?.signed ? t("settings.updates.help", { version: info.version }) : t("windows.notice")),
+        h(".check", {}, h("button.btn.small", { disabled: !info || checking || S.working, onclick: check }, t("settings.updates.check_now")),
           h("span.sub", { role: "status" }, checking ? "…" : result ? t(result) : release)));
     },
   };

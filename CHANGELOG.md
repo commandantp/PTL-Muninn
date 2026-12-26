@@ -4,6 +4,8 @@ What changed in PTL Muninn, newest first.
 
 ## Unreleased
 
+- Windows release builds can install signed updates after confirmation.
+  Preview builds still link to GitHub for manual installation.
 - Windows can open Muninn when a card appears and check for new Windows
   installers on GitHub. Both options start off. The desktop raven now follows
   reading and copying, with support for reduced motion.

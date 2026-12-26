@@ -10,9 +10,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 LANGUAGES = ["en", "fr", "es", "de", "ja", "zh-Hans", "pt-BR"]
-NEW = {"credit.contribution", "windows.current", "windows.error", "windows.notice", "windows.startup"}      # sentences the Mac app does not have
+NEW = {"credit.contribution", "windows.current", "windows.error", "windows.notice", "windows.startup",
+       "windows.confirm", "windows.install", "windows.installing", "windows.failed"}      # sentences the Mac app does not have
 # Screens this window does not have.
-LEFT_OUT = ("move.", "settings.card_opens.", "settings.updates.help",
+LEFT_OUT = ("move.", "settings.card_opens.",
             "failure.ui.move", "failure.ui.own_python", "common.open_privacy")
 
 

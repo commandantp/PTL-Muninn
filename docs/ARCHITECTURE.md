@@ -700,9 +700,12 @@ seconds it compares local drive letters and volume serials. On an arrival the
 engine's list_sources filters out working and backup drives using an in-memory
 ledger. Only the window can initiate an import.
 
-The fourth action checks public GitHub release metadata for a stable Windows
-x64 installer. The window can open the project's releases page. It never
-executes a downloaded file.
+The fourth helper action checks GitHub release metadata in previews. A preview
+only links to the releases page. The window asks the native app for its version
+and whether the build has an updater key. With a key, the native Tauri updater
+checks the project's Windows feed. After confirmation it checks the offer again,
+downloads and verifies the installer and its signed version before handing off
+to NSIS. The page supplies only the accepted version. See docs/RELEASING.md.
 
 ### Opening when a card goes in
 

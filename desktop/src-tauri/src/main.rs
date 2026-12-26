@@ -9,6 +9,8 @@
 mod awake;
 mod card;
 mod report;
+#[cfg(windows)]
+mod updates;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -265,6 +267,11 @@ async fn eject(root: String) -> Result<(), String> {
 /// The packaged helper accepts no paths or URLs from the page.
 #[tauri::command]
 async fn desktop_action(app: AppHandle, action: String) -> Result<Value, String> {
+    if action == "info" {
+        let config = app.config().plugins.0.get("updater");
+        let signed = config.and_then(|c| c["pubkey"].as_str()).is_some_and(|s| !s.trim().is_empty());
+        return Ok(json!({ "version": app.package_info().version.to_string(), "signed": signed }));
+    }
     if !cfg!(windows) || !matches!(action.as_str(), "status" | "enable" | "disable" | "updates") {
         return Err("unsupported action".into());
     }
@@ -281,8 +288,22 @@ async fn desktop_action(app: AppHandle, action: String) -> Result<Value, String>
     }).await.map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn signed_update(app: AppHandle, version: Option<String>) -> Result<Option<String>, String> {
+    #[cfg(windows)]
+    return updates::check(app, version).await;
+    #[cfg(not(windows))]
+    {
+        let _ = (app, version);
+        Ok(None)
+    }
+}
+
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
@@ -292,7 +313,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Engine::default())
         .invoke_handler(tauri::generate_handler![engine_start, engine_send, keep_awake, open_path, open_url,
-            desktop_action, report_problem, choose_folder, eject])
+            desktop_action, signed_update, report_problem, choose_folder, eject])
         .run(tauri::generate_context!())
         .expect("the window could not start");
 }

@@ -43,14 +43,16 @@ about cards that share an identifier.
 
 After setup, Settings has two opt-in controls. Card detection runs in the
 background at sign-in until disabled or uninstalled. Update checks run daily
-while the window is open. The version button opens GitHub for manual installation.
+while the window is open. In preview builds the version button opens GitHub for manual installation.
+Release builds with a configured updater key ask before installing a signed
+Windows update. See [Windows release instructions](../docs/RELEASING.md#windows-x64).
 Only stable releases with an x64 setup executable are offered.
 
 The desktop raven uses the Mac flight outline. The welcome, reading, copy and
 landing sequences are shorter adaptations. On a perch the raven reacts
 to the pointer, hops on click and falls asleep when idle. Ejection sends it
 back to the logo. Reduced motion disables these interactions. The choreography
-differs from SwiftUI. Signed update installation is still missing.
+differs from SwiftUI.
 
 Run `python desktop/src-tauri/test_windows.py` for the helper tests and
 `cargo test --release` in `desktop/src-tauri` for the native tests.

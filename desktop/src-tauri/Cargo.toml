@@ -19,6 +19,7 @@ tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls"] }
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl",
   "Win32_System_Power", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
@@ -27,3 +28,7 @@ windows-sys = { version = "0.61", features = [
 [profile.release]
 strip = true
 lto = "thin"
+
+[target.'cfg(windows)'.dev-dependencies]
+base64 = "0.23"
+minisign-verify = "0.3.2"

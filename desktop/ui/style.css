@@ -10,6 +10,9 @@ body {
   font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, Cantarell, Ubuntu, "Noto Sans", "Noto Sans CJK JP", sans-serif;
   user-select: none; cursor: default;
 }
+dialog.panel { color: var(--text); max-width: min(440px, 90vw); padding: 22px; }
+dialog.panel::backdrop { background: #001016b8; }
+dialog .actions[hidden] { display: none; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
 button:disabled { cursor: default; }

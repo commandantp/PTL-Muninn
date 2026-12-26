@@ -97,5 +97,41 @@
     "ja": "サインイン時にバックグラウンドでカード検出を開始します。",
     "zh-Hans": "登录时在后台启动存储卡检测。",
     "pt-BR": "Inicia a detecção de cartões em segundo plano ao entrar."
+  },
+  "windows.confirm": {
+    "en": "Install this signed update and restart Muninn? Save your settings first.",
+    "fr": "Installer cette mise à jour signée et redémarrer Muninn ? Enregistre d’abord tes réglages.",
+    "es": "¿Instalar esta actualización firmada y reiniciar Muninn? Guarda primero los ajustes.",
+    "de": "Signiertes Update installieren und Muninn neu starten? Speichere zuerst deine Einstellungen.",
+    "ja": "署名済みの更新をインストールし、Muninn を再起動しますか？先に設定を保存してください。",
+    "zh-Hans": "安装此签名更新并重启 Muninn？请先保存设置。",
+    "pt-BR": "Instalar a atualização assinada e reiniciar o Muninn? Salve os ajustes primeiro."
+  },
+  "windows.install": {
+    "en": "Install and restart",
+    "fr": "Installer et redémarrer",
+    "es": "Instalar y reiniciar",
+    "de": "Installieren und neu starten",
+    "ja": "インストールして再起動",
+    "zh-Hans": "安装并重启",
+    "pt-BR": "Instalar e reiniciar"
+  },
+  "windows.installing": {
+    "en": "Downloading and verifying…",
+    "fr": "Téléchargement et vérification…",
+    "es": "Descargando y verificando…",
+    "de": "Download und Prüfung…",
+    "ja": "ダウンロードして検証中…",
+    "zh-Hans": "正在下载并验证…",
+    "pt-BR": "Baixando e verificando…"
+  },
+  "windows.failed": {
+    "en": "Update failed. Check again later.",
+    "fr": "Échec de la mise à jour. Réessaie plus tard.",
+    "es": "No se pudo actualizar. Inténtalo más tarde.",
+    "de": "Update fehlgeschlagen. Versuche es später erneut.",
+    "ja": "更新に失敗しました。後でもう一度お試しください。",
+    "zh-Hans": "更新失败。请稍后再试。",
+    "pt-BR": "Falha na atualização. Tente novamente mais tarde."
   }
 }
