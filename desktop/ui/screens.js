@@ -216,7 +216,7 @@ const SCREENS = {
     const range = days(s.from || S.scan.from, s.to || S.scan.to);
     const short = isNew || offersCopy ? (S.room?.drives || []).filter((d) => d.connected).flatMap((d) => shortWays(d, isNew)) : [];
     return page(t(isNew ? "card.title.new" : "card.title.nothing"), [S.scan.label, range].filter(Boolean).join(" · "),
-      { mark: isNew && sdMark(), lead: !isNew && "check", leadOk: true },
+      { mark: sdMark(), lead: !isNew && "check", leadOk: true },
       h(".two", {}, box("photo", "photo", "card.photos", "card.kind.photos"), box("video", "video", "card.videos", "card.kind.videos")),
       short.map((text) => line("warn", text, "amber")),
       s.unrecognised > 0 && line("warn", t("card.fact.unrecognised", { n: s.unrecognised }), "amber"),

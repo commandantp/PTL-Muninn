@@ -45,6 +45,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb dbus imagemagick xdg-utils udisks2
+      - run: node --test desktop/tools/raven.test.cjs
       - run: python desktop/src-tauri/test_windows.py
         if: matrix.name == 'windows'
       - run: python desktop/tools/strings.py

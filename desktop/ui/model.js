@@ -382,6 +382,7 @@ function markProjectDone(row) {
     await call("project_done", { folder: row.folder, done: true });
     await loadOverview();
     S.doneProject = row;
+    ravenNod = true;
   });
 }
 function undoProjectDone() {
@@ -538,7 +539,7 @@ function giveUp(session) {
 
 function ejectCard() {
   request("eject", async () => {
-    try { await bridge.eject(S.scan.source.root); } catch (error) {
+    try { await bridge.eject(S.scan.source.root); ravenEjected = true; } catch (error) {
       console.error(error);
       let present = true;
       try { present = (await call("source_present", { scan_id: S.scan.scan_id })).present; } catch { /* still shown */ }

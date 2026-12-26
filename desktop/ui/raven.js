@@ -6,6 +6,8 @@ const guardian = "M0 6L3 3Q6 -2 10 4Q13 8 18 9L25 14L21 14L27 17Q18 17 13 15L13 
 
 let ravenSince = 0;
 function placeRaven(main) {
+  if (drawn !== S.screen) resetRaven();
+  if (reduced.matches) ravenEjected = ravenNod = false;
   const mark = main.querySelector(".mark");
   const bar = ["running", "comparing"].includes(S.screen) && main.querySelector(".meter:not(.wait)");
   const orbit = ["reading", "welcome"].includes(S.screen);
@@ -24,12 +26,159 @@ function placeRaven(main) {
   } else {
     mark.classList.add("stage");
     if (S.screen === "welcome") perch.classList.add("welcome");
-    if (S.screen === "done" && S.safe?.safe && elapsed < 3.5) {
+    if (drawn !== S.screen && drawn === "running" && S.screen === "done" &&
+        S.safe?.safe && S.safe.copies === 2 && !S.result.failed && S.result.done > 0 &&
+        !document.hidden && !reduced.matches) duet = visitHuginn();
+    if (duet && S.safe?.safe) {
       const pair = bird.cloneNode(true);
       pair.classList.add("companion");
       perch.append(pair);
     }
     mark.append(perch);
+    if (!orbit && !reduced.matches) onPerch(perch, bird);
   }
   for (const part of [perch, ...perch.children]) part.style.animationDelay = "-" + elapsed + "s";
 }
+
+// Play is local to a visit. No animation delays the next engine request.
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let ravenEjected = false, ravenNod = false, duet = false;
+let offset = 0, direction = 0, lastHop = 0, looks = 0;
+let idleTimer, returnTimer, glanceTimer, restingUntil = 0, asleep = false;
+const restingBird = () => document.querySelector(".rest .raven");
+reduced.addEventListener("change", () => {
+  resetRaven();
+  ravenEjected = ravenNod = false;
+  drawn = "";
+  render();
+});
+const between = (a, b) => 1000 * (a + Math.random() * (b - a));
+
+function visitHuginn() {
+  const last = Number(store.get("raven.huginn.last"));
+  const visit = !last || (Date.now() - last >= 3600000 &&
+    store.get("raven.huginn.previous") !== "yes" && Math.random() < .08);
+  store.set("raven.huginn.previous", visit ? "yes" : "no");
+  if (visit) store.set("raven.huginn.last", String(Date.now()));
+  return visit;
+}
+
+function resetRaven() {
+  clearTimeout(idleTimer);
+  clearTimeout(returnTimer);
+  clearTimeout(glanceTimer);
+  offset = direction = looks = lastHop = restingUntil = 0;
+  asleep = duet = false;
+}
+
+function nod(bird, duration = 750) {
+  if (bird && !reduced.matches && !asleep && !bird.getAnimations().length)
+    bird.animate({ rotate: ["0deg", "-20deg", "0deg"] }, duration);
+}
+
+function idle() {
+  if (S.screen !== "home" || reduced.matches) return;
+  const bird = restingBird();
+  if (!bird) return;
+  clearTimeout(idleTimer);
+  asleep = false;
+  bird.classList.remove("sleeping");
+  idleTimer = setTimeout(() => {
+    if (reduced.matches || !restingBird()) return;
+    asleep = true;
+    restingBird().classList.add("sleeping");
+  }, document.querySelector(".stage .sd") ? between(60, 90) : between(100, 160));
+}
+
+function glanceLater() {
+  if (S.screen === "card" && looks >= 3) return;
+  const inbox = S.screen === "home";
+  const wait = inbox ? (looks ? between(45, 90) : between(20, 40)) :
+    looks ? between(40, 70) : cardHasNew() ? between(25, 45) : between(1.2, 2.4);
+  glanceTimer = setTimeout(() => {
+    if (reduced.matches || !restingBird()) return;
+    nod(restingBird(), between(1.1, 1.7));
+    looks++;
+    glanceLater();
+  }, wait);
+}
+
+function feather(perch) {
+  if (Math.random() >= .05) return;
+  const plume = h("span.feather", { "aria-hidden": "true" });
+  perch.append(plume);
+  plume.animate({ transform: ["translate(0,0)", "translate(-18px,12px) rotate(65deg)",
+    "translate(8px,26px)", "translate(-12px,50px) rotate(80deg)"], opacity: [1, 1, .7, 0] },
+    between(2.3, 2.9)).onfinish = () => plume.remove();
+}
+
+function hop(bird, next) {
+  const from = offset, loop = Math.abs(next) > 10;
+  offset = loop ? -Math.sign(next) * 9 : next;
+  if (loop) feather(bird.parentNode);
+  const x = offset - from, sign = Math.sign(next);
+  const points = loop ? [[0, 0], [42 * sign, 22], [0, 69], [-55 * sign, 32], [x, 0]] :
+    [[0, 0], [0, 2], [x / 2, -9], [x, 1], [x, 0]];
+  bird.style.left = offset + "px";
+  bird.animate(points.map(([dx, dy]) => ({ translate: (dx - x) + "px " + dy + "px" })),
+    { duration: loop ? 3600 : 470, easing: "ease-in-out" });
+}
+
+function onPerch(perch, bird) {
+  bird.style.left = offset + "px";
+  bird.classList.toggle("sleeping", asleep);
+  if (ravenNod) { ravenNod = false; nod(bird); }
+  if (drawn !== S.screen && ["home", "card"].includes(S.screen)) {
+    idle();
+    glanceLater();
+  }
+  if (ravenEjected && S.screen === "home") {
+    ravenEjected = false;
+    restingUntil = performance.now() + 5000;
+    feather(perch);
+  }
+  const remaining = restingUntil - performance.now();
+  if (remaining > 0) {
+    const logo = document.querySelector(".logo img").getBoundingClientRect();
+    const here = perch.getBoundingClientRect();
+    const home = (logo.x - here.x) + "px " + (logo.y - here.y) + "px";
+    bird.animate([{ translate: "0px 0px" }, { translate: home, opacity: 0, offset: .32 },
+      { translate: home, opacity: 0, offset: .68 }, { translate: "0px 0px" }],
+      { duration: 5000, delay: remaining - 5000, easing: "ease-in-out" });
+  }
+  if (duet) return;
+  bird.firstChild.addEventListener("click", e => {
+    if (reduced.matches || bird.getAnimations().some(a => !(a instanceof CSSTransition))) return;
+    if (asleep) return idle();
+    const now = performance.now();
+    if (now - lastHop > 3500 || !direction)
+      direction = e.clientX < bird.getBoundingClientRect().left + 10 ? 1 : -1;
+    lastHop = now;
+    hop(bird, offset + direction * (4 + Math.random() * 5));
+    clearTimeout(returnTimer);
+    returnTimer = setTimeout(() => {
+      if (restingBird() && !reduced.matches && !asleep) hop(restingBird(), 0);
+    }, between(25, 40));
+  });
+}
+
+addEventListener("pointermove", e => {
+  const bird = restingBird();
+  if (!bird || reduced.matches) return;
+  idle();
+  const head = bird.getBoundingClientRect();
+  const x = e.clientX - head.left - 5, y = e.clientY - head.top - 5;
+  bird.style.rotate = Math.hypot(x, y) < 90 ? Math.max(-14, Math.min(14, -y / 3)) + "deg" : "";
+});
+
+addEventListener("click", e => {
+  if (!e.target.matches(".logo img") || reduced.matches ||
+      ["reading", "running", "comparing"].includes(S.screen)) return;
+  const bird = restingBird();
+  if (bird && restingUntil > performance.now()) {
+    restingUntil = 0;
+    bird.getAnimations().forEach(a => a.finish());
+  } else if (bird) nod(bird, 1250);
+  else e.target.animate({ translate: ["0 0", "0 -5px", "0 0", "0 -3px", "0 0"],
+    filter: ["none", "drop-shadow(0 0 7px #f1b26a)", "none"] }, 1150);
+});

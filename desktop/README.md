@@ -47,8 +47,10 @@ while the window is open. The version button opens GitHub for manual installatio
 Only stable releases with an x64 setup executable are offered.
 
 The desktop raven uses the Mac flight outline. The welcome, reading, copy and
-landing sequences are shorter adaptations. The Mac's full set of interactive
-animations and signed update installation are still missing.
+landing sequences are shorter adaptations. On a perch the raven reacts
+to the pointer, hops on click and falls asleep when idle. Ejection sends it
+back to the logo. Reduced motion disables these interactions. The choreography
+differs from SwiftUI. Signed update installation is still missing.
 
 Run `python desktop/src-tauri/test_windows.py` for the helper tests and
 `cargo test --release` in `desktop/src-tauri` for the native tests.
