@@ -1583,10 +1583,11 @@ card".
   credit, which is in the README and in the notices of the app. Recordings
   under a non-commercial license (xeno-canto, Animal Diversity Web) or from a
   music subscription were left aside.
-- **Its last two croaks**, about a second. `Resources/raven-croak.wav` is made
+- **Its first two croaks**, with their own second between them, which Pierre
+  liked better than the last two, closer together. `Resources/raven-croak.wav` is made
   from `yell-RavenBlackSandBasin.mp3` (SHA-256 538acbc5...797fbf13) with
   `ffmpeg -i yell-RavenBlackSandBasin.mp3 -map_metadata -1 -af
-  "atrim=7.90:9.05,asetpts=PTS-STARTPTS,highpass=f=200,highpass=f=200,volume=10dB,afade=t=in:d=0.04,afade=t=out:st=0.85:d=0.30"
+  "atrim=3.86:5.56,asetpts=PTS-STARTPTS,highpass=f=200,highpass=f=200,volume=13dB,afade=t=in:d=0.04,afade=t=out:st=1.38:d=0.32"
   -c:a pcm_s16le raven-croak.wav`. The rumble of the hot springs under 200 Hz is
   taken out; nothing else is changed.
 
