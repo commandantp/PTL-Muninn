@@ -70,3 +70,11 @@ inside the app, at:
     PTL Muninn.app/Contents/Resources/Sparkle-LICENSE.txt
 
 and at https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE.
+
+4. The raven's croak
+--------------------
+
+A raven at Black Sand Basin, Yellowstone National Park, recorded by David
+Restivo, National Park Service. Public domain. Shortened for PTL Muninn from
+
+    https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm

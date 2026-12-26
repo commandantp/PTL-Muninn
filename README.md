@@ -436,4 +436,6 @@ license, so it stays open for everyone.
 
 Made by Pierre T. Lambert, with love. Dates and ratings are read with
 [ExifTool](https://exiftool.org) by Phil Harvey. Updates come through
-[Sparkle](https://sparkle-project.org).
+[Sparkle](https://sparkle-project.org). The croak is
+[a raven of Yellowstone](https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm),
+recorded by David Restivo, National Park Service (public domain).
