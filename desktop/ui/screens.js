@@ -71,6 +71,26 @@ const sidecars = (coming) => (coming?.sidecars > 0 ? t("import.sidecars", { n: c
 const meter = (done, total) => h(".meter", { class: total > 0 ? "" : "wait", role: "progressbar" },
   h("i", { style: total > 0 ? `width:${Math.min(100, done / total * 100)}%` : undefined }));
 
+function transferPage(comparing) {
+  const p = S.progress, kinds = comparing ? [] : runKinds();
+  const done = comparing ? p.done : p.files_done, total = comparing ? p.total : p.files_total;
+  const title = comparing ? t("compare.title") : t("running.title", { drive: targetName() });
+  return page(title, h("span.transfer-source", {}, sdMark(), t("running.subtitle")), {},
+    h(".center", {},
+      h(".transfer-count", {}, rich(t("running.files", { done: done ?? 0, n: total ?? 0 }))),
+      kinds.length > 0 && h(".transfer-kinds", {}, kinds.map(({ kind, count }) =>
+        h("span", {}, icon(kind), t("count." + kind + "s", { n: count }))))),
+    h(".transfer-track", {}, sdMark(),
+      comparing ? meter(done, total) : meter(p.bytes_done, p.bytes_total), icon("drive")),
+    h(".between.transfer-file", {},
+      h("span.mono.muted.select", { title: p.file }, p.file || "\u00a0"),
+      !comparing && p.bytes_total > 0 && h("span", {}, t("progress.bytes", { done: bytes(p.bytes_done), total: bytes(p.bytes_total) }))),
+    !comparing && h(".steps", {}, [["copy", "copy"], ["check", "shieldOk"], ["name", "name"]].map(([key, sign]) =>
+      h("span", { class: p.phase === key ? "now" : "" }, icon(sign), t("running.step." + key)))),
+    h(".sub.center", {}, comparing ? t("compare.note", { drive: driveName() }) : t("running.note")),
+    actions(h("button.btn", { onclick: cancelRun, "data-key": "cancel" }, t("common.cancel"))));
+}
+
 function safePanel() {
   const { safe, copies, why = [], reasons = [], counts = {}, places = [] } = S.safe;
   const backup = driveLabel(places.find((p) => p.role === "backup")?.name);
@@ -279,22 +299,9 @@ const SCREENS = {
       actions(button("back", t("common.back"), backFromProject), button("create", t("project.create" + kind), createProject, { main: true, disabled: shown.exists })));
   },
 
-  running() {
-    const p = S.progress, step = Math.max(0, ["copy", "check", "name"].indexOf(p.phase));
-    return page(t("running.title", { drive: targetName() }), t("running.subtitle"), { mark: sdMark() },
-      h(".steps", {}, [["copy", "copy"], ["check", "check"], ["name", "name"]].map(([key, sign], i) => h("span", { class: i === step ? "now" : "" }, icon(sign), t("running.step." + key)))),
-      meter(p.bytes_done, p.bytes_total),
-      p.files_total > 0 && h(".between.muted", {}, h("span", {}, rich(t("running.files", { done: p.files_done, n: p.files_total }))), h("span", {}, t("progress.bytes", { done: bytes(p.bytes_done), total: bytes(p.bytes_total) }))),
-      h(".mono.muted.center.select", {}, p.file || "\u00a0"), h(".sub.center", {}, t("running.note")),
-      actions(h("button.btn", { onclick: cancelRun, "data-key": "cancel" }, t("common.cancel"))));
-  },
+  running() { return transferPage(false); },
 
-  comparing() {
-    const p = S.progress;
-    return page(t("compare.title"), t("running.subtitle"), { mark: sdMark() }, meter(p.done, p.total),
-      p.total > 0 && h(".sub.center", {}, t("progress.files", { done: p.done, n: p.total })), h(".sub.center", {}, t("compare.note", { drive: driveName() })),
-      actions(h("button.btn", { onclick: cancelRun, "data-key": "cancel" }, t("common.cancel"))));
-  },
+  comparing() { return transferPage(true); },
 
   done() {
     const main = S.before || S.result, copy = S.before ? S.result.folders : [], backup = main.kind === "field_backup" && main.layout !== "import";

@@ -66,3 +66,8 @@ with tempfile.TemporaryDirectory(prefix="Été à Lisbonne ") as tmp:
     if done["state"] != "completed" or want != got:
         raise SystemExit(f"wrong copy: {done}")
     print("3 photos imported, read back and identical")
+
+    # Use the packaged platform adapter again, this time with a deterministic
+    # interruption between files. Only the temporary source directory moves.
+    subprocess.run([str(python), str(Path(__file__).with_name("resume_smoke.py")), str(root)],
+                   check=True, env=env, timeout=60)

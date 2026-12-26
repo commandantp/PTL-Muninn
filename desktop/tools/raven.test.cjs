@@ -90,3 +90,21 @@ test("a settings tour keeps the draft and allows return even with a drive away",
   assert.equal(run("S.draft"), draft);
   assert.equal(run("S.returnTo"), "home");
 });
+
+test("copy follows the engine, loops once and drops immediately on retry", () => {
+  const { ctx } = visit(true);
+  const bar = vm.runInContext("new BarFlight()", ctx);
+  assert.equal(bar.frame(.4, 0).shown, .4);
+  const ahead = bar.frame(.7, .05);
+  assert.ok(ahead.shown > .4 && ahead.shown < .7);
+  bar.frame(.7, .25);
+  assert.ok(bar.frame(.7, .9).turn > 0);
+  assert.equal(ctx.barAngle(.5), Math.PI);
+  assert.equal(bar.frame(.2, 2.2).shown, .2);
+  bar.frame(.8, 2.5);
+  assert.equal(bar.frame(.8, 3).turn, 0);
+  const still = vm.runInContext("new BarFlight()", ctx);
+  still.frame(0, 0);
+  assert.equal(still.frame(.8, .01, true).shown, .8);
+  assert.equal(still.frame(.9, .3).turn, 0);
+});

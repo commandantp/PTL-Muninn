@@ -33,3 +33,13 @@ test("a validation issue reveals the section containing its field", () => {
     assert.deepEqual(["names", "takes", "folders"].filter(model.invalidSection), [section]);
   }
 });
+
+test("transfer counts distinguish new files, the full card and a resumed session", () => {
+  vm.runInContext("S.runIsOfPlan = true; S.plan = { summary: { photos: 8, photos_new: 3, videos: 1, videos_new: 0 } }", model);
+  const counts = () => Object.fromEntries(model.runKinds().map(({ kind, count }) => [kind, count]));
+  assert.deepEqual(counts(), { photo: 3 });
+  vm.runInContext("S.mode = 'field_backup'", model);
+  assert.deepEqual(counts(), { photo: 8, video: 1 });
+  vm.runInContext("S.runIsOfPlan = false; S.plan = null", model);
+  assert.deepEqual(counts(), {});
+});

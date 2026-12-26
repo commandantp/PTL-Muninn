@@ -32,15 +32,80 @@ function beatWings(path, elapsed) {
   path.animate(wingFrames, { duration: 500, iterations: Infinity, delay: -elapsed * 1000 });
 }
 
+// BarFlight and BarPicture from Raven.swift. Keep the clock across DOM redraws.
+// Follow a slow card more loosely, but never get ahead of the engine.
+class BarFlight {
+  speed = 0;
+  between = .08;
+  frame(target, now, still = false) {
+    if (still || this.seen == null) {
+      this.shown = this.said = target;
+      this.speed = 0;
+      this.saidAt = null;
+      if (target >= .5) this.looped = true;
+    } else {
+      if (target !== this.said) {
+        if (target > this.said && this.saidAt != null)
+          this.between += (Math.min(.45, Math.max(.02, now - this.saidAt)) - this.between) * .25;
+        this.said = target;
+        this.saidAt = now;
+      }
+      const was = this.shown, dt = Math.min(.25, Math.max(0, now - this.seen));
+      const follow = Math.min(20, Math.max(5, 1.7 / this.between));
+      const gap = was - target, pull = this.speed + follow * gap, fade = Math.exp(-follow * dt);
+      this.shown = target + (gap + pull * dt) * fade;
+      this.speed = Math.max(0, (this.speed - follow * pull * dt) * fade);
+      if (target <= was || this.shown >= target - 1e-6) {
+        this.shown = target;
+        this.speed = 0;
+      }
+      if (!this.looped && was < .5 && this.shown >= .5) {
+        this.looped = true;
+        if (target < 1) this.loopStart = now;
+      }
+    }
+    this.seen = now;
+    const turn = this.loopStart == null || still ? 0 : (now - this.loopStart) / 1.8;
+    return { shown: this.shown, turn: turn >= 1 ? 0 : turn };
+  }
+}
+
+function barAngle(u) {
+  const gathered = x => x ** 3 - x ** 4 / 2;
+  const arc = u < .3 ? .3 * gathered(u / .3) : u > .7 ? .7 - .3 * gathered((1 - u) / .3) : u - .15;
+  return arc / .7 * 2 * Math.PI;
+}
+
+let barFlight, barTick;
+function followBar(bar, perch) {
+  const fill = bar.firstChild, target = parseFloat(fill.style.width) / 100;
+  bar.setAttribute("aria-valuenow", Math.floor(target * 100));
+  barFlight ??= new BarFlight();
+  function draw() {
+    const still = reduced.matches || document.hidden;
+    const { shown, turn } = barFlight.frame(target, performance.now() / 1000, still);
+    const angle = barAngle(turn), x = 16 * Math.sin(angle), y = 14 * (Math.cos(angle) - 1);
+    const heading = Math.PI / 2 - Math.atan2(14 * Math.sin(angle), 16 * Math.cos(angle));
+    fill.style.width = shown * 100 + "%";
+    perch.style.left = "min(100%, calc(" + fill.style.width + " + 12px))";
+    perch.style.transform = "translate(" + x + "px," + y + "px) rotate(" + heading + "rad)";
+    if (!still && (shown !== target || barFlight.loopStart + 1.8 > barFlight.seen))
+      barTick = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
 let ravenSince = 0;
 function placeRaven(main) {
+  if (barTick != null) cancelAnimationFrame(barTick);
   if (drawn !== S.screen) resetRaven();
   if (reduced.matches) ravenEjected = ravenNod = false;
   const mark = main.querySelector(".mark");
   const bar = ["running", "comparing"].includes(S.screen) && main.querySelector(".meter:not(.wait)");
   const orbit = S.screen === "reading";
+  if (!bar) barFlight = null;
   if (!bar && (!mark || !(orbit || ["home", "card", "done"].includes(S.screen)))) return;
-  if (drawn !== S.screen) ravenSince = performance.now();
+  if (drawn !== S.screen || (bar && !barFlight)) ravenSince = performance.now();
   const elapsed = (performance.now() - ravenSince) / 1000;
   const bird = icon("card");
   bird.setAttribute("class", "raven");
@@ -50,7 +115,7 @@ function placeRaven(main) {
   const perch = h(".perch", { class: bar ? "along" : orbit ? "orbit" : "rest" }, bird);
   if (bar) {
     bar.classList.add("flying");
-    perch.style.left = bar.firstChild.style.width;
+    followBar(bar, perch);
     bar.append(perch);
   } else {
     mark.classList.add("stage");

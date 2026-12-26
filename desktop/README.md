@@ -18,7 +18,7 @@ The user guide, in PDF: [English](notice/User-Guide-PTL-Muninn-EN.pdf), [frança
 | `src-tauri/` | The app: starts the engine, opens and chooses folders, takes the card out, keeps the computer awake during a copy, opens the report of a problem. |
 | `tools/parts.py` | Puts the engine, a Python and ExifTool in the app. Pinned and checked. |
 | `tools/dev.py` | The page in a browser, on a pretend computer whose drives are folders. |
-| `tools/smoke.py` | A small import with the parts of an installed app. |
+| `tools/smoke.py` | An import and a simulated source removal followed by a restart and resume with the installed engine (see also `tools/resume_smoke.py`). |
 | `tools/open.sh` | Opens the installed window on Linux and checks that the engine starts and stops with it. |
 
 What only a system can say is in `engine/muninn/platform/windows.py` and `linux.py`.

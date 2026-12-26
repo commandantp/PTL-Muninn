@@ -536,6 +536,15 @@ async function compare() {
 
 /* ---- running ---- */
 
+// A resumed session may belong to a different plan.
+function runKinds() {
+  if (!S.runIsOfPlan) return [];
+  const suffix = S.mode === "field_backup" ? "" : "_new";
+  return ["photo", "video"].map(kind => ({
+    kind, count: S.plan.summary[kind + "s" + suffix],
+  })).filter(item => item.count > 0);
+}
+
 function run() { S.runIsOfPlan = true; return carryOut("run", { plan_id: S.plan.plan_id }); }
 
 function resume(session) {
