@@ -1,5 +1,8 @@
 """Reading dates and marks: small, exact rules."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from muninn.cards import classify, unrecognised
@@ -26,6 +29,25 @@ def test_exiftool_fields_become_one_description():
     assert (meta.capture, meta.subsec, meta.offset) == ("2026-12-04T10:30:07.249", True, "-09:00")
     assert (meta.rating, meta.label) == (2, "Red")
     assert meta.camera_key == "02055487" and meta.ymd == (2026, 12, 4)
+
+
+def test_exiftool_does_not_share_the_input_the_window_writes_to(tmp_path):
+    """`muninn serve` waits for the window's requests on its input. A program started with the
+    same input could take one, and on Windows it stays frozen for as long as Muninn waits."""
+    script = tmp_path / "tool.py"               # stands in for ExifTool, and reads all it is given
+    script.write_text("import json, sys\nprint(json.dumps([{'read': sys.stdin.read()}]))\n")
+    if os.name == "nt":
+        tool = tmp_path / "exiftool.cmd"
+        tool.write_text(f'@"{sys.executable}" "{script}"\n')
+    else:
+        tool = tmp_path / "exiftool"
+        tool.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}"\n')
+        tool.chmod(0o755)
+    code = ("import sys; from muninn.metadata import ExifToolReader; "
+            "print(ExifToolReader(sys.argv[1])._run([])); print(sys.stdin.read())")
+    done = subprocess.run([sys.executable, "-c", code, str(tool)], input="a request", text=True,
+                          capture_output=True, cwd=Path(__file__).resolve().parents[1], timeout=60)
+    assert done.stdout.splitlines() == ["[{'read': ''}]", "a request"], done.stderr
 
 
 def test_marks_are_read_from_an_xmp_sidecar(tmp_path):

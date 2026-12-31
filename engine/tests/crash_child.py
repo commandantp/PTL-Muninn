@@ -20,7 +20,9 @@ def main() -> None:
     seen = {"n": 0}
 
     def die() -> None:
-        os.kill(os.getpid(), signal.SIGKILL)       # no cleanup, no goodbye: a real crash
+        # No cleanup, no goodbye: a real crash. Windows has no SIGKILL; there, os.kill ends the
+        # process at once for any signal.
+        os.kill(os.getpid(), getattr(signal, "SIGKILL", signal.SIGTERM))
 
     def hook(name, ctx):
         if stage == "mid_write":

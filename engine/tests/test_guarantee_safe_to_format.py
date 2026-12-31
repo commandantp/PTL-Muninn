@@ -5,6 +5,8 @@ the working drive when the card was brought in, and has a checked copy, of the c
 is, that is seen on the backup drive right now. The backup drive is another drive.
 """
 
+import errno
+import os
 import shutil
 
 from helpers import World, damage
@@ -413,6 +415,30 @@ def test_a_file_that_could_not_be_read_keeps_the_card_unsafe(world):
     world.copy_card()
     report = _safe(world, scan)
     assert report["safe"] is False and report["counts"]["unreadable"] == 1
+
+
+def test_a_file_the_card_lists_but_says_nothing_about_is_not_forgotten(world, monkeypatch):
+    # Its name is in the folder, and asking for its size fails: a damaged card, or on
+    # Windows a path that is too long. Left out in silence, it would be wiped with the card.
+    world.card.photo("A7V00001.ARW", "2026-12-04T10:00:00.000")
+    world.card.photo("A7V00002.ARW", "2026-12-04T10:00:01.000")
+    real_stat = os.stat
+
+    def stat(path, *args, **kwargs):
+        if str(path).endswith("A7V00002.ARW"):
+            raise OSError(errno.EIO, "Input/output error", str(path))
+        return real_stat(path, *args, **kwargs)
+
+    with monkeypatch.context() as broken:
+        broken.setattr(os, "stat", stat)
+        scan, plan, result = world.import_card()
+        assert result["done"] == 1 and plan.summary["unreadable"] == 1
+        world.copy_card()
+        report = _safe(world)
+    assert report["safe"] is False
+    assert report["counts"]["unreadable"] == 1 and report["counts"]["covered"] == 1
+    assert report["why"] == [{"code": "unreadable", "count": 1}]
+    assert scan.warnings == [f"could not read {PHOTOS}/A7V00002.ARW: Input/output error"]
 
 
 def test_a_file_of_a_kind_muninn_does_not_know_keeps_the_card_unsafe(world):

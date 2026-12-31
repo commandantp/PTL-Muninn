@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from pathlib import Path, PurePosixPath
 
 from .errors import SourceGone, not_permitted, refused
@@ -142,6 +143,15 @@ def unrecognised(rel: str, size: int) -> bool:
     return ext not in HOUSEKEEPING_EXTS and size >= UNRECOGNISED_BIG
 
 
+def file_time(st: os.stat_result) -> int:
+    """The time of a file on the card, in nanoseconds: 0 when the card gives no date.
+
+    A camera leaves some of its own files undated. Windows then says 1601, which Python
+    cannot turn into a day there and which is too far back for the ledger.
+    """
+    return max(st.st_mtime_ns, 0)
+
+
 def walk_source(source: Source) -> list[SourceFile]:
     """Every file of the source, sorted, with its kind. Reads names and sizes only."""
     root = Path(source.root)
@@ -166,12 +176,19 @@ def walk_source(source: Source) -> list[SourceFile]:
             except OSError as err:
                 if not root.is_dir():
                     raise SourceGone(f"{source.label} was disconnected", source=source.id) from err
+                # Kept in the list, as a file that could not be read: one that is left out
+                # in silence would be wiped with a card called safe to format.
+                rel = full.relative_to(root).as_posix()
+                stem, ext = split_ext(name)
+                files.append(SourceFile(rel=rel, path=full, size=0, mtime_ns=0,
+                                        kind=classify(rel), ext=ext, stem=stem, refused=err,
+                                        unrecognised=unrecognised(rel, UNRECOGNISED_BIG)))
                 continue
-            if not os.path.isfile(full):
+            if not stat.S_ISREG(st.st_mode):
                 continue
             rel = full.relative_to(root).as_posix()
             stem, ext = split_ext(name)
-            files.append(SourceFile(rel=rel, path=full, size=st.st_size, mtime_ns=st.st_mtime_ns,
+            files.append(SourceFile(rel=rel, path=full, size=st.st_size, mtime_ns=file_time(st),
                                     kind=classify(rel), ext=ext, stem=stem,
                                     unrecognised=unrecognised(rel, st.st_size)))
     files.sort(key=lambda f: f.rel)

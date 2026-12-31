@@ -65,6 +65,7 @@ class SourceFile:
     parent_rel: str = ""       # for a sidecar: the photo or clip it belongs to
     file_id: int | None = None  # ledger line, once known
     unrecognised: bool = False  # not a photo, clip or sidecar, and not known camera housekeeping
+    refused: OSError | None = None  # why the card gives its name and nothing else; no size then
 
     @property
     def name(self) -> str:

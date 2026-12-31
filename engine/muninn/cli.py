@@ -65,6 +65,12 @@ def _say(text: str = "") -> None:
     print(text)
 
 
+def _say_json(data: object) -> None:
+    """As JSON, in plain ASCII when the output is not UTF-8, so that it can always be read back."""
+    utf8 = (getattr(sys.stdout, "encoding", None) or "").lower().replace("-", "") == "utf8"
+    _say(json.dumps(data, indent=2, ensure_ascii=not utf8))
+
+
 def _progress(label: str):
     state = {"last": ""}
 
@@ -225,7 +231,7 @@ def cmd_setup(engine: Engine, args) -> int:
 
 
 def cmd_settings(engine: Engine, args) -> int:
-    _say(json.dumps(engine.settings.to_json(), indent=2, ensure_ascii=False))
+    _say_json(engine.settings.to_json())
     return 0
 
 
@@ -242,7 +248,7 @@ def cmd_scan(engine: Engine, args) -> int:
     scan = _scan(engine, args)
     s = scan.summary()
     if args.json:
-        _say(json.dumps(s, indent=2, ensure_ascii=False))
+        _say_json(s)
         return 0
     _say(f"{s['label']}: {s['photos']} photos, {s['videos']} videos, {s['files']} files, "
          f"{human(s['bytes'])}")
@@ -265,7 +271,7 @@ def _plan(engine: Engine, args, mode: str) -> tuple[Scan, Plan]:
 def cmd_plan(engine: Engine, args) -> int:
     _, plan = _plan(engine, args, MODE_BACKUP if args.field_backup else MODE_CLEAN)
     if args.json:
-        _say(json.dumps(plan.to_json(with_items=args.list), indent=2, ensure_ascii=False))
+        _say_json(plan.to_json(with_items=args.list))
     else:
         _show_plan(plan, args.list)
         _say("Nothing was written.")
@@ -330,7 +336,7 @@ def cmd_abandon(engine: Engine, args) -> int:
 def cmd_safe(engine: Engine, args) -> int:
     report = engine.safe_to_format(_scan(engine, args))
     if args.json:
-        _say(json.dumps(report, indent=2, ensure_ascii=False))
+        _say_json(report)
     else:
         _show_safe(report)
     return 0 if report["safe"] else 1
@@ -521,6 +527,12 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "serve":
         return cmd_serve(args)
+    try:
+        # Sent to a file or to another program, the output may not have every letter of a
+        # file's name (Windows). That letter is then written as its code, \uXXXX.
+        sys.stdout.reconfigure(errors="backslashreplace")       # type: ignore[union-attr]
+    except (AttributeError, ValueError):
+        pass
     engine = None
     try:
         # The folder in use, wherever it is: only the window moves it (decision 60).

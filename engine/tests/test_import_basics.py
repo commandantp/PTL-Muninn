@@ -1,5 +1,8 @@
 """The everyday path: a card goes in, photos land in the inbox, clips in their month."""
 
+import os
+
+from helpers import UNDATED
 from muninn.planner import PlanOptions
 
 
@@ -34,6 +37,18 @@ def test_copies_are_identical_and_keep_the_camera_file_time(world):
     dest = world.work / "Photos Inbox" / "To Cull" / "20261204-A7V00001.ARW"
     assert dest.read_bytes() == src.read_bytes()
     assert dest.stat().st_mtime_ns == src.stat().st_mtime_ns
+
+
+def test_a_photo_without_any_date_is_imported_with_the_rest(world):
+    world.card.photo("A7V00001.ARW")
+    undated = world.card.photo("A7V00002.ARW", "")
+    os.utime(undated, (UNDATED, UNDATED))
+
+    _, plan, result = world.import_card()
+
+    assert plan.ready and result["state"] == "completed" and result["failed"] == 0
+    copies = sorted((world.work / "Photos Inbox" / "To Cull").iterdir())
+    assert undated.read_bytes() in [c.read_bytes() for c in copies] and len(copies) == 2
 
 
 def test_the_card_is_only_read(world):

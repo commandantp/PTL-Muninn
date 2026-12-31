@@ -10,6 +10,7 @@ from __future__ import annotations
 import errno
 import os
 import random
+import sys
 from datetime import date
 from pathlib import Path
 from typing import BinaryIO
@@ -17,9 +18,13 @@ from typing import BinaryIO
 from muninn.config import Settings, deep_merge
 from muninn.engine import Engine
 from muninn.model import Meta, SourceFile
-from muninn.platform import PlatformAdapter, Volume
+from muninn.platform import PlatformAdapter, Volume, get_adapter
 
 HEADER = 16
+
+# The time of a file that has no date on the card. Windows says 1601 for it; the disks of
+# the other systems do not all go back that far, so an early day stands for it there.
+UNDATED = -11_644_473_599 if sys.platform == "win32" else -315_619_200
 
 
 class SimulatedCrash(BaseException):
@@ -35,6 +40,9 @@ class FaultyFile:
     def _spend(self, n: int) -> None:
         if n > self.left:
             if self.on_fail:
+                # A pulled drive takes its open files with it. Windows would not let the folder that
+                # plays the drive be renamed away while one of them is open.
+                self.inner.close()
                 self.on_fail()
             raise OSError(self.code, os.strerror(self.code))
         self.left -= n
@@ -104,6 +112,9 @@ class FakeAdapter(PlatformAdapter):
 
     def is_protected(self, path: Path, st) -> bool:
         return Path(path).name in self.protected
+
+    def pid_alive(self, pid: int) -> bool:
+        return get_adapter().pid_alive(pid)      # the processes are real ones
 
     def open_read(self, path: Path) -> BinaryIO:
         f = open(path, "rb", buffering=0)

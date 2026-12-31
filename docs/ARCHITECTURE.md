@@ -26,6 +26,7 @@ part changes shape, change this page in the same session.
 | --- | --- |
 | `platform/base.py` | the contract with the operating system, with a generic version that only uses the Python standard library |
 | `platform/macos.py` | the only Mac-specific file: drives and their disk ID (`diskutil`), writes that really reach the drive, rename without replacing, the default data folder |
+| `platform/windows.py` | the only Windows-specific file: drives and their disk ID (the serial number written when a drive is formatted), reading a copy back around the file cache, rename without replacing, the default data folder. Its tests (`tests/test_windows.py`) run on Windows only |
 | `config.py` | settings: neutral defaults, profiles, checks |
 | `cards.py` | which files of a card are photos, clips, sidecars, camera housekeeping, or unknown |
 | `metadata.py` | dates and marks, from ExifTool, `.xmp` sidecars and Sony clip notes |

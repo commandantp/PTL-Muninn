@@ -184,7 +184,10 @@ class ExifToolReader:
         cmd += [f"-{tag}" for tag in EXIF_TAGS]
         cmd += ["-@", argfile]
         try:
-            res = subprocess.run(cmd, capture_output=True, timeout=self.timeout)
+            # Not our own input: `serve` waits for the window there, and Windows would freeze
+            # ExifTool until a request comes.
+            res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
+                                 timeout=self.timeout)
         except (OSError, subprocess.SubprocessError):
             return []
         finally:

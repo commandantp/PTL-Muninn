@@ -1,6 +1,8 @@
 """Guarantee: a drive pulled in the middle of a transfer loses nothing and can be resumed."""
 
 import errno
+import subprocess
+import sys
 
 import pytest
 
@@ -167,10 +169,12 @@ def test_two_runs_cannot_write_at_the_same_time(world):
     plan = world.engine.plan(scan)
     other = world.new_engine()
     (world.data).mkdir(exist_ok=True)
-    (world.data / "engine.lock").write_text("1")           # pid 1 is always alive
+    running = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    (world.data / "engine.lock").write_text(str(running.pid))
     try:
         with pytest.raises(Busy):
             other.run(plan)
     finally:
+        running.communicate(b"\n")
         other.close()
     assert world.files_under(world.work) == []

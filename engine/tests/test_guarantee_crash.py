@@ -1,6 +1,7 @@
 """Guarantee: an import cut short by a crash is picked up again, with nothing lost or doubled."""
 
 import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -62,7 +63,8 @@ def test_a_real_kill_of_the_process_can_be_resumed(tmp_path, stage):
     child = Path(__file__).with_name("crash_child.py")
     done = subprocess.run([sys.executable, str(child), str(tmp_path), stage],
                           capture_output=True, text=True, timeout=120)
-    assert done.returncode == -9, done.stderr            # it really was killed, mid-run
+    killed = signal.SIGTERM if os.name == "nt" else -9
+    assert done.returncode == killed, done.stderr        # it really was killed, mid-run
 
     world = World(tmp_path)                               # a new process on the same folders
     assert (world.data / "engine.lock").exists()          # the dead run left its lock behind

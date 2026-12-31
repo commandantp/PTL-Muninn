@@ -325,10 +325,11 @@ Ideas, not promises. If one matters to you, open an issue or send a pull
 request.
 
 - **A Windows version (and Linux).** The engine is plain Python with no
-  third-party packages, and everything specific to the Mac lives in one file,
-  `engine/muninn/platform/macos.py`. A port needs an adapter for the new system
-  (drive IDs, writes that really reach the drive, renaming without replacing)
-  and a window. The window only talks to the engine through a documented
+  third-party packages, and everything specific to one system lives in one file:
+  `engine/muninn/platform/macos.py`, and `windows.py` beside it. The engine runs
+  on Windows from a terminal; what is missing there is a window. Linux needs an
+  adapter too (drive IDs, writes that really reach the drive, renaming without
+  replacing). The window only talks to the engine through a documented
   protocol ([PROTOCOL.md](docs/PROTOCOL.md)), so any toolkit can drive it.
 - Choosing between two cards.
 - Undoing a run from its receipt.

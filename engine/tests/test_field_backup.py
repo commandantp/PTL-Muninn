@@ -1,5 +1,8 @@
 """Field backup: the whole card, copied as it is, checked, and only what is new next time."""
 
+import os
+
+from helpers import UNDATED
 from muninn.planner import PlanOptions
 
 
@@ -23,6 +26,22 @@ def test_the_whole_card_is_copied_as_it_is(world):
     for rel in on_card:
         assert (folder / rel).read_bytes() == (world.card_root / rel).read_bytes()
     assert plan.summary["folder"] == "Card Backups/2026-12-05 CARD"
+
+
+def test_a_file_without_a_date_is_copied_with_the_rest(world):
+    """A camera leaves some of its own files undated: one of them never stops the backup."""
+    world.card.photo("A7V00001.ARW")
+    undated = world.card_root / "PRIVATE/SONY/SONYCARD.IND"
+    undated.parent.mkdir(parents=True)
+    undated.touch()
+    os.utime(undated, (UNDATED, UNDATED))
+    on_card = world.files_under(world.card_root)
+
+    _, plan, result = _backup(world)
+
+    assert plan.ready and result["state"] == "completed"
+    assert result["failed"] == 0
+    assert world.files_under(world.work / "Card Backups" / "2026-12-05 CARD") == on_card
 
 
 def test_a_card_with_no_name_is_called_after_its_camera(world):

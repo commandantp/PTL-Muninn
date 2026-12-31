@@ -20,8 +20,8 @@ from muninn.platform import PlatformAdapter
 REPO = Path(__file__).resolve().parents[2]
 PACKAGE = REPO / "engine" / "muninn"
 PROFILES = REPO / "profiles"
-MAC_ONLY = PACKAGE / "platform" / "macos.py"
-CORE = sorted(p for p in PACKAGE.rglob("*.py") if p != MAC_ONLY)
+SYSTEM_ONLY = {PACKAGE / "platform" / "macos.py", PACKAGE / "platform" / "windows.py"}
+CORE = sorted(p for p in PACKAGE.rglob("*.py") if p not in SYSTEM_ONLY)
 DRIVES = ("working_drive", "backup_drive")
 
 
@@ -33,20 +33,22 @@ def test_the_core_names_no_drive_no_person_and_no_mac_folder():
     personal = ["GEKO", "DRAGON", "LIZARD", "Pierre", "Polynesia", "PTLMuninn"]
     mac = ["/Volumes", "/Users/", "~/Pictures", "~/Library", "/opt/homebrew", "diskutil",
            "F_FULLFSYNC", "F_NOCACHE", "renamex_np"]
+    windows = ["LOCALAPPDATA", "ProgramFiles", "kernel32", "C:\\"]
     for path in CORE:
         text = path.read_text(encoding="utf-8")
-        for word in personal + mac:
+        for word in personal + mac + windows:
             assert word not in text, f"{word!r} is written in {path.relative_to(REPO)}"
 
 
 def test_only_the_adapter_package_talks_to_the_operating_system():
-    mac_modules = re.compile(r"^\s*(?:import|from)\s+(fcntl|ctypes|plistlib|pwd|grp)\b", re.M)
+    mac_modules = re.compile(r"^\s*(?:import|from)\s+(fcntl|ctypes|plistlib|pwd|grp|winreg|msvcrt)\b", re.M)
     for path in CORE:
         text = path.read_text(encoding="utf-8")
         assert not mac_modules.search(text), f"{path.relative_to(REPO)} imports a system module"
         if path.parent.name != "platform":
             assert "sys.platform" not in text and "platform.system" not in text, path.name
-            assert "platform.macos" not in text and "from .macos" not in text, path.name
+            for system in ("macos", "windows"):
+                assert f"platform.{system}" not in text and f"from .{system}" not in text, path.name
 
 
 def test_the_engine_loads_without_the_mac_adapter():

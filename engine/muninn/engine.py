@@ -282,7 +282,7 @@ class Engine:
             if cancel and cancel():
                 raise Cancelled("stopped")
             try:
-                f.quick_fp = quick_fingerprint(f.path, f.size, self.adapter.open_read)
+                f.quick_fp = self._sample(f)
             except OSError as exc:
                 if not self._alive(source.root):
                     raise SourceGone(f"{source.label} was disconnected", source=source.id) from exc
@@ -331,6 +331,12 @@ class Engine:
                 except OSError:
                     pass
         return scan
+
+    def _sample(self, f: SourceFile) -> str:
+        """The content sample a file is known by. OSError for one that cannot be read."""
+        if f.refused is not None:
+            raise f.refused
+        return quick_fingerprint(f.path, f.size, self.adapter.open_read)
 
     # ---- plan ----------------------------------------------------------------------
 
@@ -848,7 +854,7 @@ class Engine:
             st = os.stat(src)
         except OSError as exc:
             raise self._classify(tagged(exc, SOURCE), source_root, dest_root, source_id)
-        if st.st_size != int(it["src_size"]) or st.st_mtime_ns != int(it["src_mtime_ns"]):
+        if st.st_size != int(it["src_size"]) or cards.file_time(st) != int(it["src_mtime_ns"]):
             raise SourceChanged(f"{it['src_rel']} changed on the card since the plan was made")
 
         self.ledger.update_item(item_id, state="copying", temp_rel=temp_rel, dest_rel=dest_rel,
@@ -1960,7 +1966,7 @@ class Engine:
         files = [f for f in cards.walk_source(source) if f.is_primary]
         for n, f in enumerate(files, 1):
             try:
-                f.quick_fp = quick_fingerprint(f.path, f.size, self.adapter.open_read)
+                f.quick_fp = self._sample(f)
             except OSError:
                 f.quick_fp = ""
             if progress and (n % 50 == 0 or n == len(files)):

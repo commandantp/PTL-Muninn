@@ -16,4 +16,7 @@ def get_adapter(extra_roots: Iterable[Path] = ()) -> PlatformAdapter:
     if sys.platform == "darwin":
         from .macos import MacOSAdapter
         return MacOSAdapter(extra_roots)
+    if sys.platform == "win32":
+        from .windows import WindowsAdapter
+        return WindowsAdapter(extra_roots)
     return PlatformAdapter(extra_roots)
