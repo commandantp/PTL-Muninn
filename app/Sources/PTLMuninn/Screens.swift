@@ -1822,13 +1822,16 @@ struct FailureScreen: View {
         } else {
             // Any other failure, in the chosen language from its code; the engine's own
             // sentence and the code fold away under "Technical details".
-            Page(title: t("failure.title"), subtitle: model.failureSentence) {
+            Page(title: model.failureTitle, subtitle: model.failureSentence) {
                 VStack(spacing: 14) {
                     CardUnchanged(model: model)
                     TechnicalDetails(code: model.failureCode, message: model.message,
                                      extra: Failures.extra(code: model.failureCode, details: model.failureDetails),
                                      open: $model.technicalDetailsOpen) {
-                        Report.open(failure: (model.failureSentence, model.failureCode, model.message,
+                        // The title says it for a history that does not open: it goes along.
+                        let said = model.failureCode == "history"
+                            ? model.failureTitle + "\n" + model.failureSentence : model.failureSentence
+                        Report.open(failure: (said, model.failureCode, model.message,
                                               model.failureDetails))
                     }
                 }
@@ -1844,6 +1847,11 @@ struct FailureScreen: View {
                     if Failures.opensPrivacy(code: model.failureCode) {
                         ActionButton(model: model, title: t("common.open_privacy"), tag: "privacy", quiet: true) {
                             Privacy.open()
+                        }
+                    }
+                    if Failures.startsNewHistory(code: model.failureCode, details: model.failureDetails) {
+                        ActionButton(model: model, title: t("failure.history.new"), tag: "new_history", quiet: true) {
+                            model.startNewHistory()
                         }
                     }
                     ActionButton(model: model, title: t("common.try_again"), tag: "again") { model.startOver() }

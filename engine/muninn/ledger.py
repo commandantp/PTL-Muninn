@@ -15,14 +15,18 @@ items      the journal: one line per file of a run, with its state
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import sqlite3
+import stat
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
+from .config import LEDGER_FILE
+from .errors import HistoryUnavailable
 from .model import SourceFile
 
 SCHEMA_VERSION = 4
@@ -145,11 +149,70 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def look_at(folder: Path, ledger: str) -> str:
+    """What can be seen of a data folder that does not open, in one line, for a report:
+    who owns it, how large the files are, and whether it can be read and written."""
+    def facts(path: Path) -> str:
+        try:
+            st = os.lstat(path)
+        except OSError as exc:
+            return exc.strerror or exc.__class__.__name__
+        return f"{stat.filemode(st.st_mode)} uid {st.st_uid} flags {getattr(st, 'st_flags', 0):#x}" + (
+            f" {st.st_size} bytes" if stat.S_ISREG(st.st_mode) else "")
+
+    def tried(what) -> str:
+        try:
+            what()
+            return "yes"
+        except OSError as exc:
+            return f"no ({exc.strerror or exc.__class__.__name__})"
+
+    def read() -> None:
+        with open(folder / ledger, "rb") as f:
+            f.read(16)
+
+    def write() -> None:
+        trial = folder / f".muninn-trial-{os.getpid()}"
+        os.close(os.open(trial, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        os.unlink(trial)
+
+    said = [f"folder: {facts(folder)}", f"{ledger}: {facts(folder / ledger)}"]
+    said += [f"{ledger + end}: {facts(folder / (ledger + end))}" for end in ("-wal", "-shm")
+             if os.path.lexists(folder / (ledger + end))]
+    said += [f"list the folder: {tried(lambda: os.listdir(folder))}",
+             f"read the ledger: {tried(read)}", f"write in the folder: {tried(write)}"]
+    if hasattr(os, "getuid"):
+        said.append(f"Muninn runs as uid {os.getuid()}")
+    return "; ".join(said)
+
+
+def history_unavailable(exc: Exception, folder: Path, ledger: str = LEDGER_FILE) -> HistoryUnavailable:
+    """The named error for a data folder or a ledger that does not open."""
+    name = getattr(exc, "sqlite_errorname", "") or ""
+    reason = f"{exc.__class__.__name__}: {exc}" + (f" ({name})" if name else "")
+    passing = (name.startswith(("SQLITE_BUSY", "SQLITE_LOCKED", "SQLITE_FULL"))
+               or getattr(exc, "errno", None) in (errno.ENOSPC, errno.EDQUOT))
+    return HistoryUnavailable(f"Muninn could not open its import history in {folder}: {reason}\n"
+                              f"{look_at(folder, ledger)}",
+                              passing=passing, path=str(folder), reason=reason)
+
+
 class Ledger:
     def __init__(self, path: Path | None, clock=utc_now):
-        """Open (or create) the ledger. ``path=None`` gives a throwaway ledger in memory."""
+        """Open (or create) the ledger. ``path=None`` gives a throwaway ledger in memory.
+        Raises HistoryUnavailable, never a bare SQLite error, when it does not open."""
         self.path = Path(path) if path else None
         self.clock = clock
+        self.db: sqlite3.Connection | None = None
+        try:
+            self._open()
+        except (sqlite3.Error, OSError) as exc:
+            self.close()
+            if self.path is None:
+                raise
+            raise history_unavailable(exc, self.path.parent, self.path.name) from exc
+
+    def _open(self) -> None:
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.db = sqlite3.connect(str(self.path), isolation_level=None, timeout=30)
@@ -215,7 +278,15 @@ class Ledger:
             "INSERT INTO meta (key, value) VALUES (?, ?)"
             " ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
 
+    def move_receipts(self, old: str, new: str) -> None:
+        """The receipts were moved to another folder: each run says where its own is now."""
+        self.db.execute("UPDATE sessions SET receipt = ? || substr(receipt, ?)"
+                        " WHERE substr(receipt, 1, ?) = ?",
+                        (new, len(old) + 1, len(old) + 1, old + os.sep))
+
     def close(self) -> None:
+        if self.db is None:
+            return
         try:
             self.db.close()
         except sqlite3.Error:

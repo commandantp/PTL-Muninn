@@ -1,4 +1,5 @@
 import AppKit
+import os
 import ServiceManagement
 import SwiftUI
 
@@ -317,6 +318,7 @@ final class AppModel: ObservableObject {
     }
 
     private func startEngine() {
+        keepOpensOnCard()
         Task {
             do {
                 // Away from the window: the start test can wait for macOS to check the app.
@@ -337,7 +339,9 @@ final class AppModel: ObservableObject {
     func refresh() async {
         guard let client else { return }
         do {
-            let hello = try await client.call("hello")
+            // The name the folder Muninn used until 1.0.2 gets, once its data has moved and the
+            // new folder has opened a second time (decision 60). Nothing is said about it.
+            let hello = try await client.call("hello", ["old_folder_name": t("settings.data.old_name")])
             dataDir = hello["data_dir"].string
             if !welcomeDone {
                 screen = .welcome
@@ -430,27 +434,40 @@ final class AppModel: ObservableObject {
 
     // ---- opening on a card ---------------------------------------------------------------
 
-    private static var cardWatcher: SMAppService {
-        SMAppService.agent(plistName: "com.pierretlambert.muninn.cards.plist")
-    }
+    private lazy var cardSwitch = CardSwitch.ofThisApp(remember: remember)
+    private var cardSwitchStart: Task<Void, Never>?
 
     func readOpensOnCard() {
-        let status = Self.cardWatcher.status
-        opensOnCard = status == .enabled || status == .requiresApproval
-        opensOnCardWaits = status == .requiresApproval
+        opensOnCard = cardSwitch.isOn
+        opensOnCardWaits = cardSwitch.waitsForApproval
+    }
+
+    /// The switch as the person left it, also after an update (decision 61). Nothing is said.
+    private func keepOpensOnCard() {
+        guard remember, cardSwitchStart == nil else { return }
+        cardSwitchStart = Task {
+            let outcome = await cardSwitch.atStart()
+            Logger(subsystem: "com.pierretlambert.muninn", category: "cards")
+                .notice("opening on a card, at start: \(String(describing: outcome), privacy: .public)")
+            if screen == .settings { readOpensOnCard() }
+        }
     }
 
     /// Turned on or off at once, like the language: nothing to save.
     func setOpensOnCard(_ on: Bool) {
         opensOnCardProblem = ""
-        do {
-            if on { try Self.cardWatcher.register() } else { try Self.cardWatcher.unregister() }
-        } catch {
-            // macOS says why in its own language: the window says it in the chosen one.
-            FileHandle.standardError.write(Data("opening on a card: \(error.localizedDescription)\n".utf8))
-            opensOnCardProblem = t("failure.ui.auto_open")
+        opensOnCard = on
+        Task {
+            // What the start is still doing must not undo it.
+            cardSwitchStart?.cancel()
+            await cardSwitchStart?.value
+            do { try await cardSwitch.set(on) } catch {
+                // macOS says why in its own language: the window says it in the chosen one.
+                FileHandle.standardError.write(Data("opening on a card: \(error.localizedDescription)\n".utf8))
+                opensOnCardProblem = t("failure.ui.auto_open")
+            }
+            readOpensOnCard()
         }
-        readOpensOnCard()
     }
 
     func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
@@ -1401,6 +1418,20 @@ final class AppModel: ObservableObject {
         request("again") { _ in await self.refresh() }
     }
 
+    /// "Start with a new history", when the one there cannot be opened (decision 60). The
+    /// engine erases nothing: it keeps the settings when it can read them, and starts.
+    func startNewHistory() {
+        request("new_history") { client in
+            _ = try await client.call("new_history")
+            await self.refresh()
+        }
+    }
+
+    /// "Show data folder" (Settings, More): the Finder, with Muninn's own folder selected.
+    func showDataFolder() {
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: dataDir)])
+    }
+
     // ---- small helpers -------------------------------------------------------------
 
     private func request(_ tag: String = "",
@@ -1427,6 +1458,9 @@ final class AppModel: ObservableObject {
         technicalDetailsOpen = false
         screen = .failure
     }
+
+    /// The title of the failure screen: what cannot be done, when the code says it.
+    var failureTitle: String { Failures.title(code: failureCode) }
 
     /// The failure on screen in the chosen language, never the English message.
     var failureSentence: String { Failures.sentence(code: failureCode, details: failureDetails) }

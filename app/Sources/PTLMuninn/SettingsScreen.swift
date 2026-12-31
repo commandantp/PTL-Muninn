@@ -226,10 +226,22 @@ struct SettingsScreen: View {
             }
             LinkButton(title: t("settings.link.welcome")) { model.tourSetup() }
             if !model.dataDir.isEmpty {
-                Text(t("settings.kept_in", ["path": model.dataDir + "/settings.json"]))
-                    .font(.system(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Where Muninn keeps its own files, hidden in the Finder's Library (decision 60).
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(t("settings.kept_in", ["path": model.dataDir + "/settings.json"]))
+                        .font(.system(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button { model.showDataFolder() } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "folder").font(.system(size: 11.5, weight: .semibold))
+                                .accessibilityHidden(true)
+                            Text(t("settings.data.show"))
+                        }
+                    }
+                    .buttonStyle(SmallButton())
+                    .help(model.dataDir)
+                }
             }
         }
     }

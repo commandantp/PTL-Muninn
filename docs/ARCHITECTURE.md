@@ -33,6 +33,7 @@ part changes shape, change this page in the same session.
 | `metadata.py` | dates and marks, from ExifTool, `.xmp` sidecars and Sony clip notes |
 | `picks.py` | what counts as a pick |
 | `hashing.py` | SHA-256 of a whole file, and the quick fingerprint (size + three content samples) |
+| `datafolder.py` | which folder holds Muninn's own data, its one move from the old place, a new history when it does not open |
 | `ledger.py` | the SQLite ledger: every file ever seen, where its copies are, the journal of each run |
 | `planner.py` | where every file would go and which questions are open. Writes nothing |
 | `copier.py` | one checked copy: write, flush, read back, compare, name |
@@ -116,8 +117,18 @@ made, and `reconcile` then looks for a moved file in every folder at the top
 of the working drive except the card backups, instead of the inboxes and the
 project folders.
 
-Data folder (settings, ledger, receipts): `~/Pictures/PTLMuninn` on macOS,
-`~/.ptl-muninn` elsewhere, or `--data-dir`.
+Data folder (settings, ledger, receipts): `~/Library/Application Support/PTL
+Muninn` on macOS, `~/.ptl-muninn` elsewhere, or `--data-dir`. Until 1.0.2 it was
+`~/Pictures/PTLMuninn`: `datafolder.DataFolder` moves it once, when the window
+starts the engine (decision 60). It copies Muninn's own files (with the ledger's
+`-wal` file, never the folder as a whole) beside the new place under a temporary
+name, compares each with the original, opens the copy, points the runs to their
+receipts, then names it in one step. What was copied is noted in the new ledger
+(`moved_from`). The next process renames the old folder, if everything in it is
+in that note, unchanged. The command line moves nothing: `current()` gives it the
+folder in use. A data folder that does not open is `HistoryUnavailable` (code
+`history`), raised by `Ledger` with what `look_at` sees of the folder;
+`new_history` starts an empty one.
 
 ## How a file is known (the ledger)
 
@@ -318,6 +329,7 @@ built from the engine's codes and counts.
 | `MuninnApp.swift` | the app itself and its menu ("Check for Updates…"); quitting closes the engine's stdin, which ends it cleanly |
 | `Updates.swift` | Sparkle's updater (`Updates`, started only in an app that has a feed and a key), the menu item, and the trials without a person (`--update-trial`) |
 | `Install.swift` | "Move Muninn to your Applications folder?" (`MoveScreen`) and the move itself (`Install`): the real place of the app, the copy, the Trash, the relaunch, the eject |
+| `CardSwitch.swift` | "Open Muninn when a memory card goes in": the switch as macOS has it, the choice Muninn remembers, what each start puts back (`CardSwitch`), and its check on a double of macOS (`--card-switch-check`) |
 | `../MuninnCards/main.swift` | the card watcher, a program of its own (`Contents/MacOS/muninn-cards`), below |
 | `SelfTest.swift`, `Snapshots.swift` | the two ways to check the window without a person (below) |
 
@@ -440,7 +452,9 @@ first of `details.issues` as the settings screen says it, then the code, and
 it does not know, an error of an older run with no code). The failure screen
 folds the code and the English message away under "Technical details", and
 offers Settings when the code is `volume_not_found`, `volume_mismatch`,
-`config` or `not_permitted`. When macOS refused a folder (`not_permitted`,
+`config` or `not_permitted`. When Muninn's own data does not open (`history`,
+decision 60) the screen has a title of its own and offers "Start with a new
+history" when the engine says `can_start_new`. When macOS refused a folder (`not_permitted`,
 decision 59) it names the folder from `details.path` (or says that the
 technical details give the step, when Python gave none) and adds "Open Privacy
 & Security", which opens System Settings at Files & Folders (`Privacy`); the
@@ -718,6 +732,17 @@ to this Mac and macOS keeps it, so it is not in `settings.json`, and the
 switch reads it back from macOS (System Settings can turn it off; the screen
 then says so and opens System Settings).
 
+macOS can forget it when the app is replaced by a newer one, so `CardSwitch`
+also keeps the choice in the app's own defaults (`opensOnCard`, with the build
+and the place of the app) and looks at each start (decision 61): on for macOS
+and this build already registered, nothing; on, and a new build, the watcher is
+taken away and registered again, as Apple asks when its program changed; lost,
+and the person had it on, the same; off in Muninn or in System Settings,
+nothing. Versions before 1.0.3 kept no choice: for them, a watcher that macOS
+still runs (`launchctl print`) says it was on. Only the app in Applications, or
+the one the switch was turned on in, does this; a trial never does. The log has
+one line per start (subsystem `com.pierretlambert.muninn`, category `cards`).
+
 macOS starts the watcher at login. It waits for a mount
 (`NSWorkspace.didMountNotification`, which reaches a program without a
 window), and when the drive is on this Mac, is not the startup disk, and holds
@@ -785,6 +810,9 @@ the app quits, as Sparkle always does.
 - `PTLMuninn --failure-check` gives every error case (a code, its details) to
   `Failures` and checks the sentence it picks, then says each in the seven
   languages with no value left out. It opens no window and writes nothing.
+- `PTLMuninn --card-switch-check` holds the memory card switch to its rules
+  through updates, restarts and refusals, on a double of macOS. It registers
+  nothing.
 - `PTLMuninn --pacing [seconds]` checks the bar against made-up words of the
   engine (never ahead, never back, its largest move per picture), then opens
   the smallest window on the copying screen for a few seconds each: 60

@@ -90,6 +90,22 @@ class NotPermitted(MuninnError):
     code = "not_permitted"
 
 
+class HistoryUnavailable(MuninnError):
+    """Muninn's own data folder, or the ledger in it, cannot be opened (decision 60).
+
+    ``path`` is the folder, ``reason`` what Python or SQLite said. ``can_start_new`` is true
+    when "Start with a new history" is an answer: set by ``DataFolder``. ``passing`` is for
+    what goes away by itself (another Muninn holds the ledger, the disk is full): a new
+    history would not help there.
+    """
+
+    code = "history"
+
+    def __init__(self, message: str = "", passing: bool = False, **details):
+        super().__init__(message, **{"can_start_new": False, **details})
+        self.passing = passing
+
+
 def refused(exc: BaseException | None) -> bool:
     """macOS said no (EPERM), as opposed to a drive or a file going wrong. EACCES ("Permission
     denied") is the folder's own permissions, which the person changes elsewhere: not this."""

@@ -7127,6 +7127,100 @@
         }
       }
     },
+    "failure.history.new": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with a new history"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer un nouvel historique"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar un historial nuevo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit neuem Verlauf beginnen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい履歴で始める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用新的历史记录"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começar um novo histórico"
+          }
+        }
+      }
+    },
+    "failure.history.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn can’t open its import history"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn ne peut pas ouvrir son historique d’import"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn no puede abrir su historial de importaciones"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn kann seinen Importverlauf nicht öffnen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn の読み込み履歴を開けません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muninn 无法打开导入历史记录"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Muninn não consegue abrir o histórico de importações"
+          }
+        }
+      }
+    },
     "failure.title": {
       "extractionState": "manual",
       "localizations": {
@@ -7986,6 +8080,100 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não foi possível criar a pasta. Verificar o disco e as permissões de gravação."
+          }
+        }
+      }
+    },
+    "failure.ui.history": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your photos are not affected. Try again, or start with a new history. Muninn won’t remember earlier imports."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos photos ne sont pas concernées. Réessayer, ou commencer un nouvel historique : Muninn ne se souviendra plus des imports précédents."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus fotos no se ven afectadas. Reintentar, o empezar un historial nuevo: Muninn no recordará las importaciones anteriores."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Fotos sind nicht betroffen. Erneut versuchen oder mit einem neuen Verlauf beginnen: Muninn erinnert sich dann nicht mehr an frühere Importe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真に影響はありません。もう一度試すか、新しい履歴で始めてください。新しい履歴では、以前の読み込みは記憶されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的照片不受影响。请重试，或使用新的历史记录。使用新的历史记录后，Muninn 将不再记得以前的导入。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suas fotos não são afetadas. Tentar novamente ou começar um novo histórico: o Muninn não vai se lembrar das importações anteriores."
+          }
+        }
+      }
+    },
+    "failure.ui.history_wait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your photos are not affected. Close any other copy of Muninn, check that this Mac’s disk is not full, then try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos photos ne sont pas concernées. Fermer toute autre copie de Muninn, vérifier que le disque de ce Mac n’est pas plein, puis réessayer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus fotos no se ven afectadas. Cerrar cualquier otra copia de Muninn, comprobar que el disco de este Mac no esté lleno y reintentar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Fotos sind nicht betroffen. Andere geöffnete Kopien von Muninn schließen, prüfen, ob auf diesem Mac noch Speicherplatz frei ist, dann erneut versuchen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真に影響はありません。ほかに開いている Muninn を終了し、この Mac のディスクに空きがあることを確認してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的照片不受影响。请关闭其他正在运行的 Muninn，确认这台 Mac 的磁盘未满，然后重试。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suas fotos não são afetadas. Fechar qualquer outra cópia do Muninn, verificar se o disco deste Mac não está cheio e tentar novamente."
           }
         }
       }
@@ -18235,6 +18423,100 @@
           "stringUnit": {
             "state": "translated",
             "value": "O macOS desativou isso. Permita o PTL Muninn em segundo plano, nos Ajustes do Sistema."
+          }
+        }
+      }
+    },
+    "settings.data.old_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTLMuninn (old, safe to delete)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTLMuninn (ancien, peut être supprimé)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTLMuninn (antigua, se puede borrar)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTLMuninn (alt, kann gelöscht werden)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTLMuninn（旧フォルダ、削除できます）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTLMuninn（旧文件夹，可删除）"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTLMuninn (antiga, pode ser apagada)"
+          }
+        }
+      }
+    },
+    "settings.data.show": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show data folder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le dossier de données"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la carpeta de datos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenordner anzeigen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データフォルダを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示数据文件夹"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar a pasta de dados"
           }
         }
       }

@@ -1,6 +1,6 @@
 [project]
 name = "ptl-muninn"
-version = "1.0.2"
+version = "1.0.3"
 description = "PTL Muninn engine: verified memory card import and backup"
 requires-python = ">=3.11"
 dependencies = []
