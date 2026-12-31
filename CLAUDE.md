@@ -33,7 +33,8 @@ the repository (see `.gitignore`). Read `CLAUDE.local.md` too if it exists.
 - **Nothing personal in the engine.** Drive names, folder names and paths
   belong in `profiles/*.json`. `engine/tests/test_profile.py` checks it.
 - **Mac-specific code lives in `engine/muninn/platform/macos.py` only**, and
-  Windows-specific code in `engine/muninn/platform/windows.py` only. The
+  Windows-specific code in `engine/muninn/platform/windows.py` only, and
+  Linux-specific code in `engine/muninn/platform/linux.py` only. The
   rest of the engine uses the Python standard library and no other package.
 - **The window holds no import logic.** If a screen needs to know something,
   the engine answers it through the protocol.

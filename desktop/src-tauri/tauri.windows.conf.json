@@ -1,0 +1,22 @@
+{
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "endpoints": ["https://github.com/commandantp/PTL-Muninn/releases/latest/download/windows.json"]
+    }
+  },
+  "bundle": {
+    "targets": [
+      "nsis"
+    ],
+    "windows": { "nsis": { "installerHooks": "hooks.nsh" } },
+    "resources": {
+      "windows.py": "windows.py",
+      "parts/python": "python",
+      "parts/exiftool": "exiftool",
+      "parts/engine": "engine",
+      "parts/profiles": "profiles"
+    }
+  }
+}

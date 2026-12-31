@@ -2,6 +2,26 @@
 
 What changed in PTL Muninn, newest first.
 
+## Unreleased
+
+- The desktop inbox links to photos in their final folders. Settings show
+  the engine's camera and project examples, and offer a problem report.
+- Replay the welcome and two setup screens from desktop Settings without
+  losing unsaved choices. The ten-second flight uses the Mac logo and timing.
+- Windows release builds can install signed updates after confirmation.
+  Preview builds still link to GitHub for manual installation.
+- Windows can open Muninn when a card appears and check for new Windows
+  installers on GitHub. Both options start off. The desktop raven now follows
+  reading and copying, with support for reduced motion.
+
+- **A window for Windows and Linux**, in `desktop/`: the same engine, the same
+  steps and the same seven languages as on the Mac. TabouretLudique tried it on
+  Windows 11 with two real memory cards; on Linux it has not yet been tried
+  with one.
+- **On Windows and Linux, the computer stays awake while files are copied**,
+  resumed or compared. The screen may still turn off, and closing the lid of a
+  laptop still puts it to sleep.
+
 ## 1.0.4 (2026-12-31)
 
 - **A file the card cannot describe now keeps the card from being called safe

@@ -27,6 +27,7 @@ part changes shape, change this page in the same session.
 | `platform/base.py` | the contract with the operating system, with a generic version that only uses the Python standard library |
 | `platform/macos.py` | the only Mac-specific file: drives and their disk ID (`diskutil`), writes that really reach the drive, rename without replacing, the default data folder |
 | `platform/windows.py` | the only Windows-specific file: drives and their disk ID (the serial number written when a drive is formatted), reading a copy back around the file cache, rename without replacing, the default data folder. Its tests (`tests/test_windows.py`) run on Windows only |
+| `platform/linux.py` | the only Linux-specific file: drives and their disk ID (`/proc`, `/dev/disk`, `/sys`), reading a copy back around the file cache, rename without replacing, the default data folder |
 | `config.py` | settings: neutral defaults, profiles, checks |
 | `cards.py` | which files of a card are photos, clips, sidecars, camera housekeeping, or unknown |
 | `metadata.py` | dates and marks, from ExifTool, `.xmp` sidecars and Sony clip notes |
@@ -705,6 +706,23 @@ other Python is tried (decision 58): the error `own_python` carries the
 reason to the failure screen. Every step,
 and how to publish, is in [RELEASING.md](RELEASING.md).
 
+### Windows desktop integration
+
+The Tauri window has four fixed actions for the bundled Windows helper in
+`desktop/src-tauri/windows.py`. Status reads the current user's startup entry.
+Enabling it starts one background process using pythonw. Disabling it or
+uninstalling removes the entry, which tells the process to exit. Every two
+seconds it compares local drive letters and volume serials. On an arrival the
+engine's list_sources filters out working and backup drives using an in-memory
+ledger. Only the window can initiate an import.
+
+The fourth helper action checks GitHub release metadata in previews. A preview
+only links to the releases page. The window asks the native app for its version
+and whether the build has an updater key. With a key, the native Tauri updater
+checks the project's Windows feed. After confirmation it checks the offer again,
+downloads and verifies the installer and its signed version before handing off
+to NSIS. The page supplies only the accepted version. See docs/RELEASING.md.
+
 ### The croak when a card is done
 
 As the done screen comes up, `AppModel` plays the croak once if every run of
@@ -859,3 +877,10 @@ the app quits, as Sparkle always does.
 - `MUNINN_WINDOW_SNAPSHOT=<file>` makes the running app draw its own window
   into a file after six seconds, with a text file beside it that lists the
   window's frame, its three title bar buttons and whether it can be resized.
+
+## The window for Windows and Linux
+
+`desktop/` holds one window for both systems, a page in a small Tauri app. It drives
+the same engine through the same protocol and takes its sentences from the Mac app's
+`Localizable.xcstrings`; the few that name the Mac are said otherwise in
+`desktop/strings.json`. See `desktop/README.md`.

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PTL Muninn",
+  "version": "1.0.4",
+  "identifier": "com.github.commandantp.ptl-muninn",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "PTL Muninn", "width": 720, "height": 820, "minWidth": 560, "minHeight": 520, "center": true, "preventOverflow": true, "dragDropEnabled": false, "backgroundColor": "#061a22" }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "PTL Muninn contributors",
+    "copyright": "GPL-3.0. Made by Pierre T. Lambert. Windows and Linux window: Sebus066.",
+    "category": "Photography",
+    "shortDescription": "Import and back up memory cards",
+    "licenseFile": "../../LICENSE",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "French", "Spanish", "German", "Japanese", "SimpChinese", "PortugueseBR"],
+        "displayLanguageSelector": false
+      }
+    },
+    "linux": {
+      "deb": { "section": "graphics", "depends": ["perl", "xdg-utils", "udisks2"] }
+    }
+  }
+}

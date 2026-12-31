@@ -19,4 +19,7 @@ def get_adapter(extra_roots: Iterable[Path] = ()) -> PlatformAdapter:
     if sys.platform == "win32":
         from .windows import WindowsAdapter
         return WindowsAdapter(extra_roots)
+    if sys.platform == "linux":
+        from .linux import LinuxAdapter
+        return LinuxAdapter(extra_roots)
     return PlatformAdapter(extra_roots)

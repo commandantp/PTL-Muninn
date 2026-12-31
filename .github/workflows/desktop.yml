@@ -1,0 +1,142 @@
+name: Windows and Linux
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    paths: ['desktop/**', 'engine/**', 'app/Resources/Localizable.xcstrings', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -e "engine[dev]"
+      - run: python -m pytest -q
+        working-directory: engine
+
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: ubuntu-22.04, name: linux }      # the oldest one: its app runs on newer ones
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: Libraries of the window
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb dbus imagemagick xdg-utils udisks2
+      - run: node --test desktop/tools/raven.test.cjs desktop/tools/windows.test.cjs desktop/tools/settings.test.cjs
+      - run: python desktop/src-tauri/test_windows.py
+        if: matrix.name == 'windows'
+      - run: python desktop/tools/strings.py
+        env: { PYTHONUTF8: '1' }
+      - name: The sentences are up to date
+        run: git diff --exit-code -- desktop/ui/strings.js
+      - run: python desktop/tools/parts.py ${{ matrix.name }}
+      - run: python desktop/tools/smoke.py desktop/src-tauri/parts
+        env: { PYTHONUTF8: '1' }
+      - run: cargo test --release -- --nocapture
+        working-directory: desktop/src-tauri
+      - name: The computer stays awake during a copy (Linux, asked as root)
+        if: matrix.name == 'linux'
+        working-directory: desktop/src-tauri
+        run: |
+          tests=$(cargo test --release --no-run --message-format=json | python -c "import sys, json; print([m['executable'] for m in map(json.loads, sys.stdin) if m.get('executable') and m['profile']['test']][-1])")
+          sudo "$tests" awake --nocapture | tee awake.txt
+          grep -q 'checked with the system' awake.txt
+      - run: npx --yes @tauri-apps/cli@2 build
+        working-directory: desktop
+
+      - name: Install it and open it (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $app = "$env:LOCALAPPDATA\PTL Muninn"
+          $env:PYTHONUTF8 = '1'; python desktop/tools/smoke.py $app; if ($LASTEXITCODE) { exit 1 }
+          Start-Process "$app\ptl-muninn.exe"; Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$PWD\window-windows.png")
+          $engine = Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object CommandLine -match 'muninn serve'
+          if (-not $engine) { Write-Error 'the window did not start the engine'; exit 1 }
+          Stop-Process -Name ptl-muninn; Start-Sleep 5
+          if (Get-Process -Id $engine.ProcessId -ErrorAction SilentlyContinue) { Write-Error 'the engine outlived the window'; exit 1 }
+
+      - name: Preserve card detection through a Windows upgrade and remove it on uninstall
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\PTL Muninn"
+          $setup = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          function Get-CardWatchers {
+            Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" |
+              Where-Object { $_.ExecutablePath -eq "$app\python\pythonw.exe" -and $_.CommandLine -match 'windows\.py.*watch' }
+          }
+          function Test-CardWatcher {
+            $enabled = & "$app\python\python.exe" -I -B "$app\windows.py" status
+            if ($enabled -ne 'true') { throw 'card detection is disabled' }
+            Start-Sleep 4
+            if (@(Get-CardWatchers).Count -ne 1) { throw 'expected one watcher' }
+          }
+          & "$app\python\python.exe" -I -B "$app\windows.py" enable
+          Test-CardWatcher
+          $upgrade = Start-Process $setup.FullName -ArgumentList '/S','/UPDATE' -PassThru
+          if (!$upgrade.WaitForExit(120000) -or $upgrade.ExitCode) { throw 'upgrade failed' }
+          Test-CardWatcher
+          Start-Process "$app\uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          if (Get-CardWatchers) { throw 'watcher survived uninstall' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if ($run.'PTL Muninn Cards') { throw 'startup entry survived uninstall' }
+
+      - name: Install it and open it (Linux)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get install -y ./desktop/src-tauri/target/release/bundle/deb/*.deb
+          python desktop/tools/smoke.py "/usr/lib/PTL Muninn"
+          # A session of its own, as on a desktop: without one, GTK waits 25 seconds for it.
+          show() { dbus-run-session -- xvfb-run -a -s '-screen 0 1000x900x24' desktop/tools/open.sh "$@"; }
+          show window-linux-deb.png ptl-muninn
+          cp desktop/src-tauri/target/release/bundle/appimage/*.AppImage "$RUNNER_TEMP/muninn.AppImage"
+          (cd "$RUNNER_TEMP" && ./muninn.AppImage --appimage-extract > /dev/null)
+          python desktop/tools/smoke.py "$RUNNER_TEMP/squashfs-root/usr/lib/PTL Muninn"
+          show window-linux-appimage.png "$RUNNER_TEMP/muninn.AppImage" --appimage-extract-and-run
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PTL-Muninn-${{ matrix.name }}
+          path: |
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            window-*.png

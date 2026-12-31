@@ -20,7 +20,7 @@ from muninn.platform import PlatformAdapter
 REPO = Path(__file__).resolve().parents[2]
 PACKAGE = REPO / "engine" / "muninn"
 PROFILES = REPO / "profiles"
-SYSTEM_ONLY = {PACKAGE / "platform" / "macos.py", PACKAGE / "platform" / "windows.py"}
+SYSTEM_ONLY = {PACKAGE / "platform" / f"{name}.py" for name in ("macos", "windows", "linux")}
 CORE = sorted(p for p in PACKAGE.rglob("*.py") if p not in SYSTEM_ONLY)
 DRIVES = ("working_drive", "backup_drive")
 
@@ -34,9 +34,10 @@ def test_the_core_names_no_drive_no_person_and_no_mac_folder():
     mac = ["/Volumes", "/Users/", "~/Pictures", "~/Library", "/opt/homebrew", "diskutil",
            "F_FULLFSYNC", "F_NOCACHE", "renamex_np"]
     windows = ["LOCALAPPDATA", "ProgramFiles", "kernel32", "C:\\"]
+    linux = ["/proc/", "/dev/disk", "/sys/", "O_DIRECT", "renameat2", "XDG_DATA_HOME"]
     for path in CORE:
         text = path.read_text(encoding="utf-8")
-        for word in personal + mac + windows:
+        for word in personal + mac + windows + linux:
             assert word not in text, f"{word!r} is written in {path.relative_to(REPO)}"
 
 
@@ -47,7 +48,7 @@ def test_only_the_adapter_package_talks_to_the_operating_system():
         assert not mac_modules.search(text), f"{path.relative_to(REPO)} imports a system module"
         if path.parent.name != "platform":
             assert "sys.platform" not in text and "platform.system" not in text, path.name
-            for system in ("macos", "windows"):
+            for system in ("macos", "windows", "linux"):
                 assert f"platform.{system}" not in text and f"from .{system}" not in text, path.name
 
 

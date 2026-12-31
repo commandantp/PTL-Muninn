@@ -1,0 +1,146 @@
+{
+  "failure.ui.history_wait": {
+    "en": "Your photos are not affected. Close any other copy of Muninn, check that the disk is not full, then try again.",
+    "fr": "Vos photos ne sont pas concernées. Fermer toute autre copie de Muninn, vérifier que le disque n’est pas plein, puis réessayer.",
+    "es": "Tus fotos no se ven afectadas. Cerrar cualquier otra copia de Muninn, comprobar que el disco no esté lleno y reintentar.",
+    "de": "Deine Fotos sind nicht betroffen. Andere geöffnete Kopien von Muninn schließen, prüfen, ob auf der Festplatte noch Speicherplatz frei ist, dann erneut versuchen.",
+    "ja": "写真に影響はありません。ほかに開いている Muninn を終了し、ディスクに空きがあることを確認してから、もう一度お試しください。",
+    "pt-BR": "Suas fotos não são afetadas. Fechar qualquer outra cópia do Muninn, verificar se o disco não está cheio e tentar novamente.",
+    "zh-Hans": "你的照片不受影响。请关闭其他正在运行的 Muninn，确认磁盘未满，然后重试。"
+  },
+  "common.open_finder": {
+    "en": "Open the folder",
+    "fr": "Ouvrir le dossier",
+    "es": "Abrir la carpeta",
+    "de": "Ordner öffnen",
+    "ja": "フォルダを開く",
+    "zh-Hans": "打开文件夹",
+    "pt-BR": "Abrir a pasta"
+  },
+  "pick.finder": {
+    "en": "Choose another folder…",
+    "fr": "Choisir un autre dossier…",
+    "es": "Elegir otra carpeta…",
+    "de": "Anderen Ordner wählen …",
+    "ja": "別のフォルダを選択…",
+    "zh-Hans": "选择其他文件夹…",
+    "pt-BR": "Escolher outra pasta…"
+  },
+  "failure.ui.not_permitted": {
+    "en": "The system didn’t let Muninn open {folder}. Check the permissions of this folder, then try again.",
+    "fr": "Le système n’a pas laissé Muninn ouvrir {folder}. Vérifier les autorisations de ce dossier, puis réessayer.",
+    "es": "El sistema no permitió que Muninn abriera {folder}. Comprueba los permisos de esta carpeta y vuelve a intentarlo.",
+    "de": "Das System hat Muninn {folder} nicht öffnen lassen. Prüfe die Berechtigungen dieses Ordners und versuche es erneut.",
+    "ja": "システムにより、Muninnは{folder}を開けませんでした。このフォルダのアクセス権を確認してから、もう一度お試しください。",
+    "zh-Hans": "系统不允许 Muninn 打开 {folder}。请检查此文件夹的权限，然后重试。",
+    "pt-BR": "O sistema não deixou o Muninn abrir {folder}. Verifique as permissões desta pasta e tente novamente."
+  },
+  "failure.ui.not_permitted_any": {
+    "en": "The system didn’t let Muninn open a folder it needs. Check the permissions of your folders, then try again.",
+    "fr": "Le système n’a pas laissé Muninn ouvrir un dossier dont il a besoin. Vérifier les autorisations des dossiers, puis réessayer.",
+    "es": "El sistema no permitió que Muninn abriera una carpeta que necesita. Comprueba los permisos de tus carpetas y vuelve a intentarlo.",
+    "de": "Das System hat Muninn einen benötigten Ordner nicht öffnen lassen. Prüfe die Berechtigungen deiner Ordner und versuche es erneut.",
+    "ja": "システムにより、Muninnは必要なフォルダを開けませんでした。フォルダのアクセス権を確認してから、もう一度お試しください。",
+    "zh-Hans": "系统不允许 Muninn 打开所需的文件夹。请检查文件夹的权限，然后重试。",
+    "pt-BR": "O sistema não deixou o Muninn abrir uma pasta necessária. Verifique as permissões das suas pastas e tente novamente."
+  },
+  "stop.not_permitted": {
+    "en": "The system stopped Muninn from writing to {drive}. Check the permissions of this drive, then continue.",
+    "fr": "Le système a empêché Muninn d’écrire sur {drive}. Vérifier les autorisations de ce disque, puis continuer.",
+    "es": "El sistema impidió que Muninn escribiera en {drive}. Comprueba los permisos de este disco y continúa.",
+    "de": "Das System hat Muninn daran gehindert, auf {drive} zu schreiben. Prüfe die Berechtigungen dieses Laufwerks und fahre fort.",
+    "ja": "システムにより、Muninnは{drive}に書き込めませんでした。このドライブのアクセス権を確認してから、続けてください。",
+    "zh-Hans": "系统阻止了 Muninn 写入 {drive}。请检查此磁盘的权限，然后继续。",
+    "pt-BR": "O sistema impediu o Muninn de gravar em {drive}. Verifique as permissões deste disco e continue."
+  },
+  "failure.ui.no_python": {
+    "en": "Muninn’s import engine couldn’t start. Reinstall the app.",
+    "fr": "Le moteur d’import de Muninn n’a pas pu démarrer. Réinstaller l’app.",
+    "es": "El motor de importación de Muninn no pudo iniciarse. Vuelve a instalar la app.",
+    "de": "Die Import-Engine von Muninn konnte nicht starten. Installiere die App neu.",
+    "ja": "Muninnの読み込みエンジンを起動できませんでした。アプリを再インストールしてください。",
+    "zh-Hans": "Muninn 的导入引擎无法启动。请重新安装应用。",
+    "pt-BR": "O mecanismo de importação do Muninn não pôde ser iniciado. Reinstale o app."
+  },
+  "credit.contribution": {
+    "en": "Contribution: {name}",
+    "fr": "Contribution : {name}",
+    "es": "Contribución: {name}",
+    "de": "Beitrag: {name}",
+    "ja": "協力：{name}",
+    "zh-Hans": "贡献：{name}",
+    "pt-BR": "Contribuição: {name}"
+  },
+  "windows.current": {
+    "en": "No newer Windows release found.",
+    "fr": "Aucune version Windows plus récente.",
+    "es": "No hay una versión más reciente para Windows.",
+    "de": "Keine neuere Windows-Version gefunden.",
+    "ja": "新しい Windows 版はありません。",
+    "zh-Hans": "未找到更新的 Windows 版本。",
+    "pt-BR": "Nenhuma versão mais recente para Windows."
+  },
+  "windows.error": {
+    "en": "Couldn’t check for updates.",
+    "fr": "Impossible de vérifier les mises à jour.",
+    "es": "No se pudieron buscar actualizaciones.",
+    "de": "Suche nach Updates fehlgeschlagen.",
+    "ja": "更新を確認できませんでした。",
+    "zh-Hans": "无法检查更新。",
+    "pt-BR": "Não foi possível verificar atualizações."
+  },
+  "windows.notice": {
+    "en": "Checks GitHub daily. Install from the releases page.",
+    "fr": "Vérification quotidienne sur GitHub. Installation depuis la page des versions.",
+    "es": "Consulta GitHub a diario. Instala desde la página de versiones.",
+    "de": "Tägliche Suche auf GitHub. Installation über die Release-Seite.",
+    "ja": "毎日 GitHub を確認します。リリースページからインストールしてください。",
+    "zh-Hans": "每天检查 GitHub。请从发布页面安装。",
+    "pt-BR": "Verifica o GitHub diariamente. Instale pela página de versões."
+  },
+  "windows.startup": {
+    "en": "Starts a background card detector at sign-in.",
+    "fr": "Lance la détection des cartes en arrière-plan à l’ouverture de session.",
+    "es": "Inicia la detección en segundo plano al iniciar sesión.",
+    "de": "Startet die Kartenerkennung bei der Anmeldung im Hintergrund.",
+    "ja": "サインイン時にバックグラウンドでカード検出を開始します。",
+    "zh-Hans": "登录时在后台启动存储卡检测。",
+    "pt-BR": "Inicia a detecção de cartões em segundo plano ao entrar."
+  },
+  "windows.confirm": {
+    "en": "Install this signed update and restart Muninn? Save your settings first.",
+    "fr": "Installer cette mise à jour signée et redémarrer Muninn ? Enregistre d’abord tes réglages.",
+    "es": "¿Instalar esta actualización firmada y reiniciar Muninn? Guarda primero los ajustes.",
+    "de": "Signiertes Update installieren und Muninn neu starten? Speichere zuerst deine Einstellungen.",
+    "ja": "署名済みの更新をインストールし、Muninn を再起動しますか？先に設定を保存してください。",
+    "zh-Hans": "安装此签名更新并重启 Muninn？请先保存设置。",
+    "pt-BR": "Instalar a atualização assinada e reiniciar o Muninn? Salve os ajustes primeiro."
+  },
+  "windows.install": {
+    "en": "Install and restart",
+    "fr": "Installer et redémarrer",
+    "es": "Instalar y reiniciar",
+    "de": "Installieren und neu starten",
+    "ja": "インストールして再起動",
+    "zh-Hans": "安装并重启",
+    "pt-BR": "Instalar e reiniciar"
+  },
+  "windows.installing": {
+    "en": "Downloading and verifying…",
+    "fr": "Téléchargement et vérification…",
+    "es": "Descargando y verificando…",
+    "de": "Download und Prüfung…",
+    "ja": "ダウンロードして検証中…",
+    "zh-Hans": "正在下载并验证…",
+    "pt-BR": "Baixando e verificando…"
+  },
+  "windows.failed": {
+    "en": "Update failed. Check again later.",
+    "fr": "Échec de la mise à jour. Réessaie plus tard.",
+    "es": "No se pudo actualizar. Inténtalo más tarde.",
+    "de": "Update fehlgeschlagen. Versuche es später erneut.",
+    "ja": "更新に失敗しました。後でもう一度お試しください。",
+    "zh-Hans": "更新失败。请稍后再试。",
+    "pt-BR": "Falha na atualização. Tente novamente mais tarde."
+  }
+}

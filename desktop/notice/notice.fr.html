@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Notice de PTL Muninn pour Windows et Linux</title><meta name="author" content="Sebus066">
+<link rel="stylesheet" href="notice.css"></head><body>
+
+<section class="couv"><img src="images/logo.png" alt=""><h1>PTL Muninn</h1>
+<p class="sous">Notice d'utilisation<br>Importer et sauvegarder ses cartes mémoire, sous Windows et Linux</p>
+<div class="bas"><span>Fait avec amour par Pierre T. Lambert<br>Contribution : Sebus066</span><span>Version 1.0.3, décembre 2026</span></div></section>
+
+<section><h2>L'essentiel</h2>
+<p class="chapo">Muninn copie les photos et les vidéos d'une carte, relit chaque copie, et dit quand la carte peut être formatée. Il n'écrit jamais sur la carte.</p>
+<ol><li><b>Choisir ses disques</b>, une seule fois : un disque de travail et, si possible, un disque de sauvegarde.</li>
+<li><b>Insérer la carte</b>, puis choisir <b>Import propre</b>.</li>
+<li><b>Copier la carte</b> sur le disque de sauvegarde.</li>
+<li><b>Attendre « Formatage sans risque »</b> avant de formater la carte dans l'appareil photo.</li></ol>
+<div class="note danger"><b>Ne formatez jamais une carte sans ce message</b>« Formatage sans risque » demande deux copies vérifiées, sur deux disques différents. Sans disque de sauvegarde, il ne s'affiche jamais.</div>
+<h3>Les mots de Muninn</h3>
+<table><tr><th style="width:46mm">Mot</th><th>Ce que c'est</th></tr>
+<tr><td><b>Disque de travail</b></td><td>Celui où les photos et les vidéos sont importées, pour les trier.</td></tr>
+<tr><td><b>Disque de sauvegarde</b></td><td>Un second disque, qui reçoit une copie de chaque carte.</td></tr>
+<tr><td><b>Import propre</b></td><td>Seulement les nouveautés, renommées si vous le voulez, dans vos dossiers.</td></tr>
+<tr><td><b>Sauvegarde terrain</b></td><td>Toute la carte, copiée telle quelle.</td></tr></table>
+<h3>Où en sont les essais</h3>
+<p>Cette version pour Windows et Linux est une version de la communauté, pas une version officielle de Pierre T. Lambert.</p>
+<table><tr><th style="width:46mm">Système</th><th>Essayé</th></tr>
+<tr><td><b>Windows 11</b></td><td>Import, copie et éjection avec deux vraies cartes, par TabouretLudique.</td></tr>
+<tr><td><b>Linux</b></td><td>Installation et petit import automatique sous Ubuntu. Jamais encore avec une vraie carte.</td></tr></table>
+<p>Pour les premières cartes, contrôlez vous-même les copies avant de formater.</p>
+</section>
+
+<section><h2>Installer</h2>
+<p class="chapo">Prenez le fichier qui correspond à votre système.</p>
+<table><tr><th style="width:46mm">Système</th><th>Fichier</th></tr>
+<tr><td>Windows, 64 bits</td><td><code>PTL Muninn_1.0.3_x64-setup.exe</code></td></tr>
+<tr><td>Ubuntu, Debian</td><td><code>PTL Muninn_1.0.3_amd64.deb</code></td></tr>
+<tr><td>Autres Linux</td><td><code>PTL Muninn_1.0.3_amd64.AppImage</code></td></tr></table>
+<h3>Windows</h3>
+<ol><li>Ouvrez le fichier <code>.exe</code>.</li>
+<li>L'app n'est pas signée : Windows peut afficher « Windows a protégé votre ordinateur ». Si le fichier vient bien du projet, cliquez sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>.</li>
+<li>Suivez l'installation, puis ouvrez <b>PTL Muninn</b> depuis le menu Démarrer.</li></ol>
+<h3>Ubuntu et Debian</h3>
+<p>Dans un terminal ouvert dans le dossier du fichier :</p>
+<pre>sudo apt install "./PTL Muninn_1.0.3_amd64.deb"</pre>
+<p>Ouvrez ensuite <b>PTL Muninn</b> depuis le menu des applications.</p>
+<h3>Autres Linux, avec l'AppImage</h3>
+<pre>chmod +x "PTL Muninn_1.0.3_amd64.AppImage"
+"./PTL Muninn_1.0.3_amd64.AppImage"</pre>
+<p>Si le système dit que FUSE manque, ajoutez <code>--appimage-extract-and-run</code> à la fin de la seconde ligne.</p>
+<h3>Mettre à jour, ou retirer l'app</h3>
+<p>Il n'y a pas de mise à jour automatique : installez la nouvelle version par-dessus l'ancienne. Pour retirer l'app, passez par les Applications de Windows, ou par <code>sudo apt remove ptl-muninn</code>. Vos photos restent sur vos disques.</p>
+</section>
+
+<section><h2>Choisir ses disques</h2>
+<p class="chapo">Au premier lancement, Muninn pose deux séries de questions. Tout se change ensuite dans les Réglages, avec la roue dentée.</p>
+<div class="cote"><figure><img src="images/fr/disques.jpg" alt="L'écran du choix des disques"><figcaption>Étape 1. Le point vert indique un disque connecté.</figcaption></figure>
+<div><h3 style="margin-top:0">Étape 1 : les disques</h3>
+<ul><li><b>Disque de travail</b> : obligatoire. Choisissez un disque rapide avec assez de place.</li>
+<li><b>Disque de sauvegarde</b> : facultatif, mais nécessaire pour « Formatage sans risque ». Prenez un autre disque que celui de travail.</li>
+<li><b>Contenu de la sauvegarde</b> : la carte telle quelle, ou les fichiers importés dans les mêmes dossiers.</li>
+<li><b>Y copier la carte</b> : demander après chaque import, toujours, ou jamais.</li></ul></div></div>
+<h3>Étape 2 : les noms et les dossiers</h3>
+<ul><li><b>Noms des fichiers</b> : par défaut, la date est ajoutée devant le nom. <code>DSC00001.ARW</code> devient <code>20261224-DSC00001.ARW</code>. Désactivez <b>Renommer à l'import</b> pour garder les noms de l'appareil.</li>
+<li><b>Structure des dossiers</b> : les photos arrivent dans <code>Photos Inbox</code> et les vidéos dans <code>Videos Inbox</code>. Un exemple s'affiche à chaque changement.</li>
+<li><b>Contenu d'un import propre</b> : les étoiles et les marques à reconnaître, et ce qu'il faut faire des photos plus anciennes.</li></ul>
+<p style="margin-top:3mm">En cas de doute, gardez les choix proposés et cliquez sur <b>Enregistrer</b>.</p>
+</section>
+
+<section><h2>Importer une carte</h2>
+<p class="chapo">Ouvrez Muninn, puis insérez la carte. Elle est lue dès qu'elle est détectée.</p>
+<div class="cote"><figure><img src="images/fr/carte.jpg" alt="L'écran d'une carte"><figcaption>Muninn compte ce qui est nouveau et ce qui est déjà importé, même si un fichier a été renommé.</figcaption></figure>
+<div><h3 style="margin-top:0">Quel import choisir ?</h3>
+<ul><li><b>Import propre</b> : le choix de tous les jours.</li>
+<li><b>Sauvegarde terrain</b> : pour tout copier vite en déplacement, sans rien trier.</li></ul>
+<h3>Où importer ?</h3>
+<ul><li><b>Dossier d'arrivée principal</b> : à trier plus tard.</li>
+<li><b>Un autre projet</b> ou <b>Nouveau projet</b> : un dossier au nom du projet.</li></ul></div></div>
+<h3>Les questions possibles</h3>
+<table><tr><th style="width:58mm">Question</th><th>Que répondre</th></tr>
+<tr><td><b>Carte déjà triée ?</b><br>Des photos portent des étoiles ou une marque.</td><td><b>Oui</b> : elles vont à part, dans <code>To Import</code>.<br><b>Pas encore</b> : tout va ensemble dans <code>To Cull</code>.</td></tr>
+<tr><td><b>Photos plus anciennes</b><br>Prises avant votre dernier import.</td><td><b>Oui</b> pour les importer aussi. En cas de doute, choisissez Oui : ignorées, elles n'ont aucune copie, et formater la carte les efface.</td></tr></table>
+<h3>Pendant la copie</h3>
+<p>L'ordinateur ne se met pas en veille tout seul. Son écran peut s'éteindre. Ne fermez pas le capot d'un portable, et laissez la carte et les disques branchés. Une copie annulée ou coupée se reprend avec <b>Continuer</b>.</p>
+</section>
+
+<section><h2>Sauvegarder, puis formater</h2>
+<p class="chapo">Après l'import, il n'existe qu'une copie sûre. Il en faut deux.</p>
+<div class="duo"><figure><img src="images/fr/copie1.jpg" alt="Une copie sur deux"><figcaption><b>Une copie sur deux.</b> Cliquez sur Copier la carte.</figcaption></figure>
+<figure><img src="images/fr/copie2.jpg" alt="Deux copies sur deux"><figcaption><b>Deux copies sur deux.</b> La carte peut être formatée.</figcaption></figure></div>
+<ol><li>Cliquez sur <b>Copier la carte</b>. Chaque fichier est relu et comparé à la carte.</li>
+<li>Attendez <b>Formatage sans risque</b>, en vert.</li>
+<li>Cliquez sur <b>Éjecter la carte</b>, puis retirez-la.</li>
+<li>Formatez-la <b>dans l'appareil photo</b>, pas sur l'ordinateur.</li></ol>
+<div class="note"><b>La copie de la carte</b>Elle se trouve sur le disque de sauvegarde, dans <code>Card Backups</code>, avec la date et le nom de la carte.</div>
+<div class="note danger"><b>Une seule carte à la fois</b>Certains appareils formatent les cartes sans numéro de série, et Muninn peut alors confondre deux cartes. Terminez une carte avant d'insérer la suivante, et ne l'échangez jamais pendant une copie.</div>
+</section>
+
+<section><h2>Trier ses photos</h2>
+<p class="chapo">Sans carte, l'accueil montre ce qui attend. Cliquez sur un dossier pour l'ouvrir.</p>
+<div class="cote"><figure><img src="images/fr/accueil.jpg" alt="L'accueil"><figcaption>L'accueil, une fois la carte retirée.</figcaption></figure>
+<div><h3 style="margin-top:0">Les dossiers</h3>
+<ul><li><code>To Cull</code> : les photos à trier.</li><li><code>To Import</code> : celles déjà choisies, par exemple avec des étoiles.</li><li><code>To Organize</code> : les vidéos à ranger.</li></ul>
+<h3>Nouveau dossier de projet</h3>
+<p>Muninn crée un dossier vide, avec la date et le mot que vous tapez. Il ne remplace jamais un dossier existant.</p></div></div>
+<h3>Écarter le reste</h3>
+<p>Quand vous avez déplacé les photos à garder, <b>Écarter le reste (tri terminé)</b> envoie celles qui restent dans <code>To Cull</code> vers le dossier <code>To delete</code>. Rien n'est effacé : c'est vous qui videz ce dossier.</p>
+<div class="note"><b>Muninn s'en souvient</b>Les photos écartées ne vous sont plus proposées, même si elles sont encore sur la carte.</div>
+</section>
+
+<section><h2>En cas de problème</h2>
+<p class="chapo">Quand une opération échoue, la carte n'a pas été modifiée.</p>
+<table><tr><th style="width:58mm">Ce que vous voyez</th><th>Que faire</th></tr>
+<tr><td><b>La carte n'apparaît pas</b></td><td>Vérifiez que l'explorateur de fichiers la montre, puis retirez-la et remettez-la.</td></tr>
+<tr><td><b>La copie a été interrompue</b></td><td>Remettez la carte ou le disque, puis cliquez sur <b>Continuer</b>. Les fichiers déjà vérifiés ne sont pas recopiés.</td></tr>
+<tr><td><b>Un disque est plein</b></td><td>Libérez de la place, puis cliquez sur <b>Continuer</b>.</td></tr>
+<tr><td><b>« Ne formatez pas encore la carte »</b></td><td>Lisez la ligne juste en dessous : elle dit combien de fichiers n'ont pas de seconde copie.</td></tr>
+<tr><td><b>La carte ne s'éjecte pas</b></td><td>Fermez les programmes qui l'utilisent, puis réessayez, ou éjectez-la depuis le système.</td></tr></table>
+<div class="cote" style="margin-top:6mm"><figure><img src="images/fr/probleme.jpg" alt="L'écran d'un problème"></figure>
+<div><h3 style="margin-top:0">Signaler un problème</h3>
+<p>Ce bouton ouvre une page GitHub déjà remplie avec le message, la version et votre système. Rien n'est envoyé sans vous : relisez la page, retirez ce que vous ne voulez pas montrer, puis publiez. Il faut un compte GitHub, et la page est publique.</p>
+<h3>Le projet</h3>
+<p>Version Windows et Linux :<br><a href="https://github.com/sebus066/PTL-Muninn">github.com/sebus066/PTL-Muninn</a></p>
+<p>Projet d'origine, pour Mac :<br><a href="https://github.com/commandantp/PTL-Muninn">github.com/commandantp/PTL-Muninn</a></p>
+<p>Logiciel libre, licence GPL-3.0. Adaptateur Windows : TabouretLudique.</p></div></div>
+</section>
+<script src="notice.js"></script></body></html>

@@ -168,6 +168,9 @@ in `Card Backups` included.
 
 ## Install
 
+**Windows x64 preview.** See the [desktop build and testing notes](desktop/README.md).
+The instructions below are for macOS.
+
 Download **[PTL-Muninn.dmg](https://github.com/commandantp/PTL-Muninn/releases/latest/download/PTL-Muninn.dmg)**
 from the latest release, open it and drag PTL Muninn into Applications. The app
 is signed and notarized by Apple, runs on Apple Silicon and Intel, and carries
@@ -327,9 +330,9 @@ request.
 - **A Windows version (and Linux).** The engine is plain Python with no
   third-party packages, and everything specific to one system lives in one file:
   `engine/muninn/platform/macos.py`, and `windows.py` beside it. The engine runs
-  on Windows from a terminal; what is missing there is a window. Linux needs an
-  adapter too (drive IDs, writes that really reach the drive, renaming without
-  replacing). The window only talks to the engine through a documented
+  on Windows from a terminal, and `linux.py` is its adapter for Linux. A first
+  window for both is in [`desktop/`](desktop/README.md), tried with real cards on Windows,
+  not yet on Linux. The window only talks to the engine through a documented
   protocol ([PROTOCOL.md](docs/PROTOCOL.md)), so any toolkit can drive it.
 - Choosing between two cards.
 - Undoing a run from its receipt.

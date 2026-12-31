@@ -189,3 +189,40 @@ from `app/build.sh` has none of this and uses the Python of the Mac, as before.
 To move to a newer Python or ExifTool: change the version, the address and the
 SHA-256 together in `app/packaging/deps.env`, from the checksums each project
 publishes, and run `app/package.sh`.
+
+## Windows x64
+
+The standard build produces an unsigned preview. It checks GitHub only at
+the user's request or when they opt into daily checks. The version button
+opens the releases page. It cannot run an installer from a release.
+
+For an official Windows release, use a dedicated Tauri signing key. Keep it
+outside the checkout. The public key embedded in the installed app must match
+the key used to sign the next release. Keep a protected backup. Tauri update
+signatures are distinct from Windows Authenticode and the Mac Sparkle key.
+
+1. On a Windows x64 build machine with MSVC, Rust, Python 3.12+ and Node,
+   match the version in the desktop Cargo package, lock file and Tauri config
+   to the release. Use the same stable tag as the Mac build, such as
+   `v1.0.3`. Run the desktop tests and `python desktop/tools/parts.py windows`.
+2. For the first release only, use `npx @tauri-apps/cli@2.13.1 signer generate -w <path>`.
+   Protect the private key with a password. Provide its contents in
+   `TAURI_SIGNING_PRIVATE_KEY` and the password in
+   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` through your release environment.
+3. Run `python desktop/tools/release_windows.py <path>.pub dist/windows-1.0.3`
+   with the actual public key and a new output directory. The script builds
+   the x64 installer, creates a version-bound signature, writes the feed and
+   verifies the output against the public key. It never uploads anything.
+4. Only after the verification succeeds, attach the .exe, .exe.sig and
+   windows.json from that folder to the same draft GitHub release as the
+   Mac assets. Keep the filenames intact. The signing.json file is local
+   build configuration. Before publishing, test installation, import, backup,
+   restart and uninstall on a disposable Windows machine. Keep the feed on
+   each subsequent latest release, even when only the Mac build changes.
+
+Installed signed builds check
+`https://github.com/commandantp/PTL-Muninn/releases/latest/download/windows.json`.
+The user must confirm before download and installation. The app checks
+that the offered version still matches, the installer is a project release
+asset and Tauri verifies the file and signed version. An invalid feed or
+signature stops the update. Never substitute a test key for the release key.

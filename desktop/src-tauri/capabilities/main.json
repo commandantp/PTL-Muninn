@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "The page may call the commands of the app and hear the engine, nothing else.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

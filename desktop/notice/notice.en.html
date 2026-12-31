@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PTL Muninn for Windows and Linux: user guide</title><meta name="author" content="Sebus066">
+<link rel="stylesheet" href="notice.css"></head><body>
+
+<section class="couv"><img src="images/logo.png" alt=""><h1>PTL Muninn</h1>
+<p class="sous">User guide<br>Import and back up your memory cards, on Windows and Linux</p>
+<div class="bas"><span>Made by Pierre T. Lambert, with love<br>Contribution: Sebus066</span><span>Version 1.0.3, December 2026</span></div></section>
+
+<section><h2>The basics</h2>
+<p class="chapo">Muninn copies the photos and videos of a card, reads every copy back, and tells you when the card can be formatted. It never writes on the card.</p>
+<ol><li><b>Choose your drives</b>, once: a working drive and, if you can, a backup drive.</li>
+<li><b>Put the card in</b>, then choose <b>Clean import</b>.</li>
+<li><b>Copy the card</b> to the backup drive.</li>
+<li><b>Wait for “Safe to format”</b> before you format the card in the camera.</li></ol>
+<div class="note danger"><b>Never format a card without this message</b>“Safe to format” takes two checked copies, on two different drives. Without a backup drive, it never shows.</div>
+<h3>The words Muninn uses</h3>
+<table><tr><th style="width:46mm">Word</th><th>What it is</th></tr>
+<tr><td><b>Working drive</b></td><td>Where photos and videos are imported, to be culled.</td></tr>
+<tr><td><b>Backup drive</b></td><td>A second drive, which gets a copy of each card.</td></tr>
+<tr><td><b>Clean import</b></td><td>Only what is new, renamed if you like, in your folders.</td></tr>
+<tr><td><b>Field backup</b></td><td>The whole card, copied as it is.</td></tr></table>
+<h3>What has been tested</h3>
+<p>This version for Windows and Linux is a community build, not an official release by Pierre T. Lambert.</p>
+<table><tr><th style="width:46mm">System</th><th>Tested</th></tr>
+<tr><td><b>Windows 11</b></td><td>Import, copy and eject with two real cards, by TabouretLudique.</td></tr>
+<tr><td><b>Linux</b></td><td>Installation and a small automatic import on Ubuntu. Never yet with a real card.</td></tr></table>
+<p>For your first cards, check the copies yourself before you format.</p>
+</section>
+
+<section><h2>Install</h2>
+<p class="chapo">Take the file made for your system.</p>
+<table><tr><th style="width:46mm">System</th><th>File</th></tr>
+<tr><td>Windows, 64-bit</td><td><code>PTL Muninn_1.0.3_x64-setup.exe</code></td></tr>
+<tr><td>Ubuntu, Debian</td><td><code>PTL Muninn_1.0.3_amd64.deb</code></td></tr>
+<tr><td>Other Linux</td><td><code>PTL Muninn_1.0.3_amd64.AppImage</code></td></tr></table>
+<h3>Windows</h3>
+<ol><li>Open the <code>.exe</code> file.</li>
+<li>The app is not signed: Windows may say “Windows protected your PC”. If the file does come from the project, click <b>More info</b>, then <b>Run anyway</b>.</li>
+<li>Follow the installer, then open <b>PTL Muninn</b> from the Start menu.</li></ol>
+<h3>Ubuntu and Debian</h3>
+<p>In a terminal opened in the folder of the file:</p>
+<pre>sudo apt install "./PTL Muninn_1.0.3_amd64.deb"</pre>
+<p>Then open <b>PTL Muninn</b> from the applications menu.</p>
+<h3>Other Linux, with the AppImage</h3>
+<pre>chmod +x "PTL Muninn_1.0.3_amd64.AppImage"
+"./PTL Muninn_1.0.3_amd64.AppImage"</pre>
+<p>If the system says that FUSE is missing, add <code>--appimage-extract-and-run</code> at the end of the second line.</p>
+<h3>Update or remove the app</h3>
+<p>There are no automatic updates: install the new version over the old one. To remove the app, use the Apps page of Windows, or <code>sudo apt remove ptl-muninn</code>. Your photos stay on your drives.</p>
+</section>
+
+<section><h2>Choose your drives</h2>
+<p class="chapo">At the first start, Muninn asks two sets of questions. You can change everything later in Settings, with the gear.</p>
+<div class="cote"><figure><img src="images/en/disques.jpg" alt="The screen where drives are chosen"><figcaption>Step 1. The green dot means the drive is connected.</figcaption></figure>
+<div><h3 style="margin-top:0">Step 1: the drives</h3>
+<ul><li><b>Working drive</b>: needed. Choose a fast drive with enough room.</li>
+<li><b>Backup drive</b>: optional, but needed for “Safe to format”. Take another drive than the working one.</li>
+<li><b>What it gets</b>: the card as it is, or the imported files in the same folders.</li>
+<li><b>Copy the card to it</b>: ask after each import, always, or never.</li></ul></div></div>
+<h3>Step 2: names and folders</h3>
+<ul><li><b>File names</b>: by default, the date is added before the name. <code>DSC00001.ARW</code> becomes <code>20261224-DSC00001.ARW</code>. Turn <b>Rename on import</b> off to keep the names of the camera.</li>
+<li><b>Folder structure</b>: photos arrive in <code>Photos Inbox</code> and videos in <code>Videos Inbox</code>. An example shows at each change.</li>
+<li><b>What a clean import takes</b>: the stars and marks to look for, and what to do with older photos.</li></ul>
+<p style="margin-top:3mm">If in doubt, keep what is proposed and click <b>Save</b>.</p>
+</section>
+
+<section><h2>Import a card</h2>
+<p class="chapo">Open Muninn, then put the card in. It is read as soon as it shows up.</p>
+<div class="cote"><figure><img src="images/en/carte.jpg" alt="The screen of a card"><figcaption>Muninn counts what is new and what is already imported, even when a file was renamed.</figcaption></figure>
+<div><h3 style="margin-top:0">Which import?</h3>
+<ul><li><b>Clean import</b>: the everyday choice.</li>
+<li><b>Field backup</b>: to copy everything fast while you travel, with no sorting.</li></ul>
+<h3>Import where?</h3>
+<ul><li><b>Main inbox</b>: to sort later.</li>
+<li><b>Another project</b> or <b>New project</b>: a folder named after the project.</li></ul></div></div>
+<h3>Questions you may get</h3>
+<table><tr><th style="width:58mm">Question</th><th>What to answer</th></tr>
+<tr><td><b>Already culled this card?</b><br>Some photos have stars or a mark.</td><td><b>Yes</b>: they go apart, in <code>To Import</code>.<br><b>Not yet</b>: everything goes together in <code>To Cull</code>.</td></tr>
+<tr><td><b>Older photos detected on card</b><br>Taken before your last import.</td><td><b>Yes</b> to import them too. If in doubt, choose Yes: ignored, they have no copy, and formatting the card erases them.</td></tr></table>
+<h3>During the copy</h3>
+<p>The computer does not go to sleep by itself. Its screen may turn off. Do not close the lid of a laptop, and leave the card and the drives plugged in. A copy that was stopped or cut short goes on with <b>Continue</b>.</p>
+</section>
+
+<section><h2>Back up, then format</h2>
+<p class="chapo">After the import, there is only one safe copy. You need two.</p>
+<div class="duo"><figure><img src="images/en/copie1.jpg" alt="One copy of two"><figcaption><b>One copy of two.</b> Click Copy the card.</figcaption></figure>
+<figure><img src="images/en/copie2.jpg" alt="Two copies of two"><figcaption><b>Two copies of two.</b> The card can be formatted.</figcaption></figure></div>
+<ol><li>Click <b>Copy the card</b>. Each file is read back and compared with the card.</li>
+<li>Wait for <b>Safe to format</b>, in green.</li>
+<li>Click <b>Eject card</b>, then take it out.</li>
+<li>Format it <b>in the camera</b>, not on the computer.</li></ol>
+<div class="note"><b>The copy of the card</b>It is on the backup drive, in <code>Card Backups</code>, with the date and the name of the card.</div>
+<div class="note danger"><b>One card at a time</b>Some cameras format cards without a serial number, and Muninn can then take two cards for one. Finish a card before you put the next one in, and never swap cards during a copy.</div>
+</section>
+
+<section><h2>Cull your photos</h2>
+<p class="chapo">With no card in, the home screen shows what is waiting. Click a folder to open it.</p>
+<div class="cote"><figure><img src="images/en/accueil.jpg" alt="The home screen"><figcaption>The home screen, once the card is out.</figcaption></figure>
+<div><h3 style="margin-top:0">The folders</h3>
+<ul><li><code>To Cull</code>: the photos to sort.</li><li><code>To Import</code>: those already chosen, for example with stars.</li><li><code>To Organize</code>: the videos to put away.</li></ul>
+<h3>New project folder</h3>
+<p>Muninn makes an empty folder, with the date and the word you type. It never replaces a folder.</p></div></div>
+<h3>Clear the inbox</h3>
+<p>Once you have moved the photos you keep, <b>Clear inbox (Culling done)</b> sends what is left in <code>To Cull</code> to the <code>To delete</code> folder. Nothing is erased: you empty that folder yourself.</p>
+<div class="note"><b>Muninn remembers</b>The photos you cleared are not proposed again, even if they are still on the card.</div>
+</section>
+
+<section><h2>If something goes wrong</h2>
+<p class="chapo">When something fails, the card has not been changed.</p>
+<table><tr><th style="width:58mm">What you see</th><th>What to do</th></tr>
+<tr><td><b>The card does not show up</b></td><td>Check that the file manager shows it, then take it out and put it back in.</td></tr>
+<tr><td><b>The copy was cut short</b></td><td>Put the card or the drive back, then click <b>Continue</b>. Files already checked are not copied again.</td></tr>
+<tr><td><b>A drive is full</b></td><td>Make some room, then click <b>Continue</b>.</td></tr>
+<tr><td><b>“Don't format the card yet”</b></td><td>Read the line just below: it says how many files have no second copy.</td></tr>
+<tr><td><b>The card does not eject</b></td><td>Close the programs that use it, then try again, or eject it from the system.</td></tr></table>
+<div class="cote" style="margin-top:6mm"><figure><img src="images/en/probleme.jpg" alt="The screen of a problem"></figure>
+<div><h3 style="margin-top:0">Report a problem</h3>
+<p>This button opens a GitHub page already filled in with the message, the version and your system. Nothing is sent without you: read the page, take out what you do not want to show, then post it. You need a GitHub account, and the page is public.</p>
+<h3>The project</h3>
+<p>Windows and Linux version:<br><a href="https://github.com/sebus066/PTL-Muninn">github.com/sebus066/PTL-Muninn</a></p>
+<p>Original project, for Mac:<br><a href="https://github.com/commandantp/PTL-Muninn">github.com/commandantp/PTL-Muninn</a></p>
+<p>Free software, GPL-3.0 license. Windows adapter: TabouretLudique.</p></div></div>
+</section>
+<script src="notice.js"></script></body></html>
