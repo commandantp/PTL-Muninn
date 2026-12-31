@@ -6,7 +6,9 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
-const source = name => fs.readFileSync(path.join(__dirname, "../ui/" + name + ".js"), "utf8");
+// Git may write the files with Windows line ends.
+const read = file => fs.readFileSync(path.join(__dirname, file), "utf8").replace(/\r\n/g, "\n");
+const source = name => read("../ui/" + name + ".js");
 
 function visit(motion) {
   const values = new Map(), handlers = {}, animations = [];
@@ -64,7 +66,7 @@ test("welcome follows the Mac arc, rests on the drive and returns to the card", 
 });
 
 // The numbers are those of the Mac app, so the two birds stay one bird.
-const swift = name => fs.readFileSync(path.join(__dirname, "../../app/Sources/PTLMuninn/" + name + ".swift"), "utf8");
+const swift = name => read("../../app/Sources/PTLMuninn/" + name + ".swift");
 const numbers = text => text.match(/-?\d+(\.\d+)?/g).map(Number);
 
 test("the raven is drawn with the outlines of the Mac app", () => {
