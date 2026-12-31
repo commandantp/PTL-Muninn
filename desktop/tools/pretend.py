@@ -14,8 +14,7 @@ HERE = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(HERE / "engine"), str(HERE / "engine" / "tests")]
 
 from helpers import FakeAdapter                     # noqa: E402
-from muninn import server                           # noqa: E402
-from muninn.engine import Engine                    # noqa: E402
+from muninn import datafolder, server               # noqa: E402
 from muninn.platform.base import Volume             # noqa: E402
 
 root = Path(sys.argv[1]).resolve()
@@ -30,5 +29,5 @@ class Pretend(FakeAdapter):
                 for n, (name, folder, uuid, fs, out) in enumerate(found) if (root / folder).is_dir()]
 
 
-server.Engine = lambda data_dir=None, **kw: Engine(data_dir, Pretend(), **kw)
+datafolder.get_adapter = Pretend
 sys.exit(server.serve(root / "donnees"))
