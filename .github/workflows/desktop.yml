@@ -1,6 +1,7 @@
 name: Windows and Linux
 on:
   workflow_dispatch:
+  pull_request:
   push:
     paths: ['desktop/**', 'engine/**', 'app/Resources/Localizable.xcstrings', '.github/workflows/desktop.yml']
 permissions:
@@ -16,6 +17,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
@@ -34,6 +37,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'

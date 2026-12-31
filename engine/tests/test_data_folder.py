@@ -275,7 +275,12 @@ def test_a_folder_that_is_a_link_is_left_as_someone_arranged_it(mac):
     mac.used()
     elsewhere = mac.tmp / "Synced"
     os.rename(mac.former, elsewhere)
-    mac.former.symlink_to(elsewhere)
+    try:
+        mac.former.symlink_to(elsewhere, target_is_directory=True)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows account lacks permission to create symbolic links")
+        raise
     assert mac.start().data_dir == mac.former
     assert not mac.place.exists()
 

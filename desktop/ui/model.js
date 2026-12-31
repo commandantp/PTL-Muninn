@@ -603,3 +603,10 @@ function ejectCard() {
 }
 
 const startOver = () => request("again", refresh);
+
+function startNewHistory() {
+  return request("new_history", async () => {
+    await call("new_history");
+    await refresh();
+  });
+}

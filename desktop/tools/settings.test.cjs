@@ -9,6 +9,21 @@ const path = require("node:path");
 const model = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/model.js"), "utf8"), model);
 
+test("history recovery requires explicit permission from the engine", () => {
+  const words = vm.createContext({ window: {}, navigator: { languages: ["en"] } });
+  for (const script of ["strings", "words"])
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/" + script + ".js"), "utf8"), words);
+  words.STRINGS = words.window.STRINGS;
+  for (const details of [undefined, {}, { can_start_new: false }, { can_start_new: "false" }]) {
+    assert.equal(words.canStartNewHistory("history", details), false);
+    assert.equal(words.failureSentence("history", details), words.STRINGS["failure.ui.history_wait"].en);
+  }
+  const allowed = { can_start_new: true };
+  assert.equal(words.canStartNewHistory("config", allowed), false);
+  assert.equal(words.canStartNewHistory("history", allowed), true);
+  assert.equal(words.failureSentence("history", allowed), words.STRINGS["failure.ui.history"].en);
+});
+
 test("only the camera folders returned by the engine are shown", () => {
   const paths = { day_folder: "Today", video: "Inbox/Today/Sony/A.MOV",
     action_video: "Inbox/Today/GoPro/B.MOV", pick: "Inbox/Marked/December/A.JPG" };

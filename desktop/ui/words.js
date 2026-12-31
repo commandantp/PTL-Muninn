@@ -91,8 +91,14 @@ const REASONS = { working_unset: "settings.drive.needed", folder_exists: "projec
   same_drive: "issue.same_drive", path: "issue.path", pattern: "issue.pattern" };
 const CODES = { no_card: "failure.ui.source_gone" };
 
+function canStartNewHistory(code, details) {
+  return code === "history" && details?.can_start_new === true;
+}
+
 function failureSentence(code, details) {
   details = details || {};
+  if (code === "history")
+    return t(canStartNewHistory(code, details) ? "failure.ui.history" : "failure.ui.history_wait");
   if (code === "not_permitted")
     return t(details.path ? "failure.ui.not_permitted" : "failure.ui.not_permitted_any", { folder: details.path || "" });
   const why = details.ui_reason || "";
