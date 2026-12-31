@@ -1345,7 +1345,7 @@ final class AppModel: ObservableObject {
                 }
                 drives = try await client.call("drives")["drives"].array
                 screen = .done
-                if croaks, Croak.earned(by: [before, outcome]) { croak?() }
+                if croaks, Croak.earned(by: [before, outcome], safe: safe) { croak?() }
             } else {
                 screen = .stopped
             }

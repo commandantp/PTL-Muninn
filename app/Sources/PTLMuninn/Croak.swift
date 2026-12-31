@@ -3,19 +3,23 @@ import AppKit
 /// "Croa croa" when a card is done (decision 62): heard from across the room, so it is a
 /// promise. It comes only when every file of the import, and of the copy of the card that
 /// followed it, was copied and checked. A run that failed, even for one file, or that was
-/// stopped, stays silent: silence means "come and look".
+/// stopped, stays silent, and so does a card with something on it that could not be read:
+/// silence means "come and look".
 @MainActor
 final class Croak {
     static let file = "raven-croak.wav"
     static let onKey = "croaks"
 
     /// Whether these runs (the import, then the copy that followed it, either may be null)
-    /// earned it: each one complete, with nothing failed and nothing left.
-    nonisolated static func earned(by runs: [JSONValue]) -> Bool {
+    /// earned it: each one complete, with nothing failed and nothing left. `safe` is what the
+    /// engine says of the card after them. A file it could not read never enters a run, so no
+    /// run counts it as failed: only this answer names it.
+    nonisolated static func earned(by runs: [JSONValue], safe: JSONValue) -> Bool {
         let runs = runs.filter { !$0.isNull }
         return !runs.isEmpty && runs.allSatisfy {
             $0["state"].string == "completed" && $0["failed"].int == 0 && $0["left"].int == 0
-        }
+        } && safe["counts"]["unreadable"].int == 0
+            && !safe["why"].array.contains { $0["code"].string == "unreadable" }
     }
 
     /// The person's choice, in this app's own defaults. On until they turn it off.

@@ -1565,7 +1565,9 @@ card".
 
 - **Only when all went well.** Someone who hears it is not looking at the
   screen and may format the card next. One file that failed, a run that was
-  stopped or cut short: silence, which means "come and look".
+  stopped or cut short: silence, which means "come and look". The same for a
+  photo or a folder the card could not give: it never enters a run, so no run
+  counts it as failed, and the croak asks "Safe to format" whether there is one.
 - **Once for the whole operation.** With the copy to the backup drive set to
   "Always", it comes after that copy. A field backup croaks too: silence after
   one would sound like a failure.

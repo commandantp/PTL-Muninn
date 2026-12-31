@@ -395,9 +395,13 @@ enum RavenCheck {
         func run(_ state: String, done: Int = 633, failed: Int = 0, left: Int = 0) -> JSONValue {
             JSONValue.parse(#"{"state": "\#(state)", "done": \#(done), "failed": \#(failed), "left": \#(left)}"#)
         }
+        func card(_ why: String, unreadable: Int = 0) -> JSONValue {
+            JSONValue.parse(#"{"safe": false, "why": [\#(why)], "counts": {"unreadable": \#(unreadable)}}"#)
+        }
         let good = run("completed")
-        check(Croak.earned(by: [.null, good]), "croak: an import that went well")
-        check(Croak.earned(by: [good, good]), "croak: an import and the copy of the card after it")
+        let one = card(#"{"code": "no_second_copy", "count": 633}"#)
+        check(Croak.earned(by: [.null, good], safe: one), "croak: an import that went well, no second copy yet")
+        check(Croak.earned(by: [good, good], safe: card("")), "croak: an import and the copy of the card after it")
         let silent: [(String, [JSONValue])] = [
             ("one file that failed", [.null, run("completed_with_errors", done: 632, failed: 1, left: 1)]),
             ("a failed file, whatever the state says", [.null, run("completed", failed: 1)]),
@@ -409,7 +413,10 @@ enum RavenCheck {
             ("no run at all", [.null, .null]),
             ("an answer that says nothing", [.null, JSONValue.parse("{}")]),
         ]
-        for (name, runs) in silent { check(!Croak.earned(by: runs), "no croak after \(name)") }
+        for (name, runs) in silent { check(!Croak.earned(by: runs, safe: one), "no croak after \(name)") }
+        let unread = #"{"code": "unreadable", "count": 1}"#
+        check(!Croak.earned(by: [.null, good], safe: card(unread, unreadable: 1)), "no croak with a photo the card could not give")
+        check(!Croak.earned(by: [good, good], safe: card(unread)), "no croak with a folder the card could not list")
 
         let store = UserDefaults(suiteName: "muninn-raven-check")!
         store.removePersistentDomain(forName: "muninn-raven-check")

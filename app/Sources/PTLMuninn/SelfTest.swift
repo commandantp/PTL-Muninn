@@ -258,7 +258,7 @@ enum SelfTest {
                 say("safe copies: \(model.safe["copies"].int) of 2, safe: \(model.safe["safe"].bool), "
                     + "\(reasons(model))")
                 places(model)
-                let earned = Croak.earned(by: [model.before, r]) ? 1 : 0
+                let earned = Croak.earned(by: [model.before, r], safe: model.safe) ? 1 : 0
                 say("croaks: \(croaks)")
                 guard croaks == earned else { return fail(model, "the croak should have come \(earned) times") }
                 croaks = 0

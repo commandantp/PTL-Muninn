@@ -707,7 +707,8 @@ and how to publish, is in [RELEASING.md](RELEASING.md).
 
 As the done screen comes up, `AppModel` plays the croak once if every run of
 the operation (the import, and the copy of the card that followed it by
-itself) is `completed` with nothing failed and nothing left; a field backup
+itself) is `completed` with nothing failed and nothing left, and
+`safe_to_format` names nothing `unreadable` on the card; a field backup
 counts too (decision 62). With "Always", it comes after the copy, not between
 the two. Any other end is silent. `AppModel.croak` is set by the real window
 only: pictures are silent, and `--selftest` counts the croaks and fails when

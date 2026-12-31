@@ -6,8 +6,8 @@ What changed in PTL Muninn, newest first.
 
 - **Muninn croaks when a card is done.** A short raven's call, once every file
   was copied and checked, and after the copy to the backup drive when that
-  copy starts by itself. If a file could not be copied, or the import stopped,
-  it stays silent. A switch in Settings, under More, turns it off.
+  copy starts by itself. If a file could not be read or copied, or the import
+  stopped, it stays silent. A switch in Settings, under More, turns it off.
 
 ## 1.0.3 (2026-12-21)
 
