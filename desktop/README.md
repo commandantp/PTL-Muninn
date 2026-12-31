@@ -13,7 +13,7 @@ The user guide, in PDF: [English](notice/User-Guide-PTL-Muninn-EN.pdf), [frança
 
 | Folder | What it is |
 | --- | --- |
-| `ui/` | The page: `model.js` (what happens, as in `AppModel.swift`), `screens.js` (what is drawn), `words.js` (languages, sizes, days). No library, no build step. |
+| `ui/` | The page: `model.js` (what happens, as in `AppModel.swift`), `screens.js` (what is drawn), `words.js` (languages, sizes, days), `raven_rig.js` (the raven of the Mac app, part by part: a port of `RavenRig` in `WelcomeRaven.swift`, change both together), `raven.js` and `welcome.js` (what it does). No library, no build step. |
 | `strings.json` | The few sentences that differ from the Mac app, in the seven languages. `tools/strings.py` writes `ui/strings.js` from it and from `app/Resources/Localizable.xcstrings`: run it after a change to either. |
 | `src-tauri/` | The app: starts the engine, opens and chooses folders, takes the card out, keeps the computer awake during a copy, opens the report of a problem. |
 | `tools/parts.py` | Puts the engine, a Python and ExifTool in the app. Pinned and checked. |

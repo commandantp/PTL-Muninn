@@ -47,9 +47,9 @@ const rich = (text) => text.split("**").map((part, i) => (i % 2 ? h("b", {}, par
 /* ---- pieces ---- */
 
 const tile = (name) => h(".tile", {}, icon(name));
-const sdMark = () => { const i = icon("card");
+const sdMark = (kind) => { const i = icon("card");
   i.firstChild.setAttribute("d", "M6 3H16L19 6V20Q19 21 18 21H6Q5 21 5 20V4Q5 3 6 3ZM6.5 4.6v1.3M8 4.6v1.3M9.5 4.6v1.3M11 4.6v1.3M12.5 4.6v1.3M14 4.6v1.3M15.5 4.6v1.3");
-  i.classList.add("sd"); return i; };
+  i.classList.add("sd"); if (kind) i.classList.add(kind); return i; };
 const line = (name, text, tone = "") => h(".line", { class: tone }, icon(name), h("div", {}, rich(text)));
 const caption = (name, text) => h(".caption", {}, icon(name), text);
 const button = (tag, label, onclick, { main = false, icon: sign, disabled = false, small = false, title } = {}) =>
@@ -159,7 +159,7 @@ const SCREENS = {
     const held = folders.reduce((n, f) => n + f.photos + f.videos + f.others, 0);
     if (!o?.working?.connected || (!held && !clips?.videos && !o.sorted?.imports && !o.projects.length && !S.doneProject)) {
       const away = driveOf("working") && !driveOf("working").connected;
-      return page(t("nocard.title"), t("nocard.subtitle"), { mark: sdMark() }, refused,
+      return page(t("nocard.title"), t("nocard.subtitle"), { mark: sdMark("waiting") }, refused,
         away && line("drive", t("settings.drive.away", { drive: driveName() }), "amber"),
         S.homeNote && homeNote(), actions(...footButtons(false)));
     }
@@ -312,7 +312,7 @@ const SCREENS = {
     const offersCopy = !S.before && offer && driveOf("backup") && lacksCardCopy() && (offer.wanted !== "never" || S.result.kind === "field_backup");
     return page(!main.folders.length ? t("done.title") : t(backup ? "done.title.backup" : "done.title.import",
       { what, n: backup ? sum("files") : sum("photos") + sum("videos"), drive: S.before ? driveName() : targetName() }),
-    main.into && t("done.into", { folder: readable(main.into) }), { mark: !failed && sdMark(), lead: failed ? "warn" : "check", leadOk: !failed },
+    main.into && t("done.into", { folder: readable(main.into) }), { mark: !failed && sdMark("done"), lead: failed ? "warn" : "check", leadOk: !failed },
     failed > 0 && failedFiles(runs, failed),
     main.folders.length > 0 && h(".stack", {}, caption("folder", t("common.open_finder")), main.folders.map((f, i) =>
       folderRow(backup ? "card" : !f.videos ? "photo" : !f.photos ? "video" : "folder", f, said(f, backup), i === 0))),

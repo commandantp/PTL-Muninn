@@ -6,12 +6,13 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
+const source = name => fs.readFileSync(path.join(__dirname, "../ui/" + name + ".js"), "utf8");
 
 function visit(motion) {
   const values = new Map(), handlers = {}, animations = [];
   const node = () => ({
     children: [], style: {}, classList: { add() {}, toggle() {} }, setAttribute() {}, append() {},
-    getAnimations: () => [], animate: (...args) => animations.push(args),
+    getAnimations: () => [], animate: (...args) => animations.push(args), appendChild(part) { this.children.push(part); return part; },
     getBoundingClientRect: () => ({ left: 0 }), addEventListener: (key, fn) => { handlers[key] = fn; },
   });
   const bird = { ...node(), firstChild: node() };
@@ -19,12 +20,12 @@ function visit(motion) {
     matchMedia: () => ({ matches: !motion, addEventListener() {} }),
     addEventListener() {}, setTimeout() {}, clearTimeout() {}, performance,
     store: { get: key => values.get(key), set: (key, value) => values.set(key, value) },
-    S: { screen: "card" }, drawn: "reading", document: { querySelector: () => bird },
+    S: { screen: "card" }, drawn: "reading", document: { querySelector: () => bird, createElementNS: node },
     icon: () => bird, h: node, main: { querySelector: node }, cardHasNew: () => true,
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/raven.js"), "utf8"), ctx);
+  for (const name of ["raven", "raven_rig"]) vm.runInContext(source(name), ctx);
   vm.runInContext("placeRaven(main)", ctx);
-  return { handlers, animations, ctx };
+  return { handlers, animations, ctx, bird };
 }
 
 test("a click moves the perched raven without any engine calls", () => {
@@ -60,6 +61,46 @@ test("welcome follows the Mac arc, rests on the drive and returns to the card", 
   assert.deepEqual(pose(6.7), pose(0));
   assert.deepEqual(pose(9.9), pose(0));
   assert.ok(pose(1.38).x > 66 && pose(1.38).x < 333.5);
+});
+
+// The numbers are those of the Mac app, so the two birds stay one bird.
+const swift = name => fs.readFileSync(path.join(__dirname, "../../app/Sources/PTLMuninn/" + name + ".swift"), "utf8");
+const numbers = text => text.match(/-?\d+(\.\d+)?/g).map(Number);
+
+test("the raven is drawn with the outlines of the Mac app", () => {
+  const { ctx } = visit(true), rigSource = source("raven_rig"), mac = swift("WelcomeRaven");
+  const drawn = numbers(vm.runInContext("flight", ctx)).map(n => n.toFixed(1));
+  const logo = swift("Raven").match(/let drawing = """([\s\S]*?)"""/)[1];
+  assert.deepEqual(drawn, numbers(logo).map(n => n.toFixed(1)));
+  for (const name of ["sideHead", "sideTail"]) {
+    const lines = mac.match(new RegExp(`static let ${name}: Outline = \\[([\\s\\S]*?)\\n {4}\\]\\n`))[1];
+    const ported = rigSource.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`))[1];
+    assert.deepEqual(numbers(ported), numbers(lines.replace(/\/\/.*/g, "")), name);
+  }
+});
+
+test("perched, the bird has a face, folded wings and its feet on the edge", () => {
+  const { bird, ctx } = visit(true);
+  const pose = changes => vm.runInContext(`rig.parts(rig.perched(${JSON.stringify(changes)}))`, ctx);
+  const colors = parts => Array.from(parts, p => p.color);
+  assert.equal(bird.children.length, pose({}).length);
+  assert.equal(colors(pose({})).filter(c => c === "eye").length, 2);
+  assert.equal(colors(pose({ look: 0 })).filter(c => c === "eye").length, 1);
+  assert.ok(colors(pose({})).includes("beak") && colors(pose({})).includes("feather"));
+  // The body sinks and the whole bird is moved down as much: its feet do not move.
+  const feet = dip => numbers(pose({ dip }).find(p => p.width === 12).d.split("L")[1])[1] + dip;
+  assert.equal(feet(0), 148);
+  assert.equal(feet(19), 148);
+  for (const changes of [{ look: .5, tilt: .3 }, { tuck: 1, fluff: .4, blink: 0, dip: 6 }, { fold: .3, fan: 1, legs: .5, profile: .5 }])
+    for (const part of pose(changes)) assert.doesNotMatch(part.d, /NaN|Infinity|undefined/);
+});
+
+test("in the card, the bird is the logo itself", () => {
+  const { ctx } = visit(true);
+  const parts = vm.runInContext("rig.parts(rig.pose({}))", ctx);
+  assert.equal(parts.length, 1);
+  assert.deepEqual(numbers(parts[0].d).map((n, i) => (n + (i % 2 ? 610 : 512)).toFixed(1)),
+    numbers(vm.runInContext("flight", ctx)).map(n => n.toFixed(1)));
 });
 
 test("wing movement leaves the crown and tail of the rune in place", () => {

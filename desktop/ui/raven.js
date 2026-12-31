@@ -2,7 +2,6 @@
 
 // The airborne silhouette from Raven.swift. Use the same clock across progress redraws.
 const flight = "M 512.0 406.3 C 507.0 417.5, 502.1 432.9, 498.4 451.1 C 487.2 458.1, 479.8 470.7, 479.8 486.1 C 479.8 502.9, 486.0 514.1, 490.9 523.9 C 494.6 542.1, 493.4 567.3, 490.9 588.3 C 461.2 553.3, 425.2 502.9, 399.2 452.5 C 383.8 424.6, 359.9 418.6, 363.0 413.5 C 355.6 425.7, 371.5 455.4, 381.4 473.3 C 360.7 435.9, 335.5 427.4, 338.6 422.4 C 331.3 434.6, 350.4 470.3, 360.3 488.1 C 343.2 457.2, 320.3 453.0, 323.5 448.0 C 316.1 460.1, 326.1 479.2, 335.9 497.0 C 380.6 563.1, 430.2 626.1, 486.0 673.7 C 487.2 689.1, 486.0 703.1, 484.7 717.1 C 478.5 738.1, 471.1 760.5, 464.9 784.3 L 512.0 813.7 L 559.1 784.3 C 552.9 760.5, 545.5 738.1, 539.3 717.1 C 538.0 703.1, 536.8 689.1, 538.0 673.7 C 593.8 626.1, 643.4 563.1, 688.1 497.0 C 697.9 479.2, 707.9 460.1, 700.5 448.0 C 703.7 453.0, 680.8 457.2, 663.7 488.1 C 673.6 470.3, 692.7 434.6, 685.4 422.4 C 688.5 427.4, 663.3 435.9, 642.6 473.3 C 652.5 455.4, 668.4 425.7, 661.0 413.5 C 664.1 418.6, 640.2 424.6, 624.8 452.5 C 598.8 502.9, 562.8 553.3, 533.1 588.3 C 530.6 567.3, 529.4 542.1, 533.1 523.9 C 538.0 514.1, 544.2 502.9, 544.2 486.1 C 544.2 470.7, 536.8 458.1, 525.6 451.1 C 521.9 432.9, 517.0 417.5, 512.0 406.3 Z";
-const guardian = "M0 6L3 3Q6 -2 10 4Q13 8 18 9L25 14L21 14L27 17Q18 17 13 15L13 20H12V15L10 14V20H9V13Q6 11 4 6ZM5 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0";
 
 // Rotate the outline's control points at the shoulder, as Raven.moved does.
 // Delay the feather tips slightly, leaving head, body and tail untouched.
@@ -109,9 +108,11 @@ function placeRaven(main) {
   const elapsed = (performance.now() - ravenSince) / 1000;
   const bird = icon("card");
   bird.setAttribute("class", "raven");
-  bird.setAttribute("viewBox", orbit || bar ? "300 400 424 424" : "0 0 28 20");
-  bird.firstChild.setAttribute("d", orbit || bar ? flight : guardian);
-  if ((orbit || bar) && !reduced.matches) beatWings(bird.firstChild, elapsed);
+  if (orbit || bar) {
+    bird.setAttribute("viewBox", "300 400 424 424");
+    bird.firstChild.setAttribute("d", flight);
+    if (!reduced.matches) beatWings(bird.firstChild, elapsed);
+  } else bird.setAttribute("viewBox", "-282 -190 540 348");     // its feet in the middle, 10 above the bottom
   const perch = h(".perch", { class: bar ? "along" : orbit ? "orbit" : "rest" }, bird);
   if (bar) {
     bar.classList.add("flying");
@@ -122,10 +123,14 @@ function placeRaven(main) {
     if (drawn !== S.screen && drawn === "running" && S.screen === "done" &&
         S.safe?.safe && S.safe.copies === 2 && !S.result.failed && S.result.done > 0 &&
         !document.hidden && !reduced.matches) duet = visitHuginn();
-    if (duet && S.safe?.safe) {
-      const pair = bird.cloneNode(true);
-      pair.classList.add("companion");
-      perch.append(pair);
+    if (!orbit) {
+      const pair = duet && S.safe?.safe;
+      rig.paint(bird, restPose(pair ? { look: .45 } : asleep ? dozing(1) : {}));
+      if (pair) {
+        const other = bird.cloneNode(true);
+        other.classList.add("companion");
+        perch.append(other);
+      }
     }
     mark.append(perch);
     if (!orbit && !reduced.matches) onPerch(perch, bird);
@@ -162,11 +167,43 @@ function resetRaven() {
   clearTimeout(glanceTimer);
   offset = direction = looks = lastHop = restingUntil = 0;
   asleep = duet = false;
+  watch = {};
 }
 
+// Standing, the bird is painted by the rig: only its head moves, or its feathers, as on the Mac.
+const restPose = changes => rig.perched({ ...watch, ...changes });
+let watch = {}, act = 0;
+function perform(bird, seconds, poseAt) {
+  const since = performance.now(), mine = ++act;
+  (function draw() {
+    if (mine !== act) return;
+    if (!bird.isConnected) { act = 0; return; }          // the screen was drawn again, with a bird at rest
+    const u = Math.min(1, (performance.now() - since) / 1000 / seconds);
+    rig.paint(bird, restPose(poseAt(u)));
+    if (u < 1) requestAnimationFrame(draw);
+    else act = 0;
+  })();
+}
+
+// It looks down, a small nod, and back at you with a blink.
 function nod(bird, duration = 750) {
-  if (bird && !reduced.matches && !asleep && !bird.getAnimations().length)
-    bird.animate({ rotate: ["0deg", "-20deg", "0deg"] }, duration);
+  if (!bird || reduced.matches || asleep || act || bird.getAnimations().length) return;
+  const seconds = duration / 1000, e = (u, from, length) => rig.ease((u - from) / length);
+  perform(bird, seconds, u => {
+    const down = e(u, 0, .22) * (1 - e(u, .66, .3)), bob = Math.sin(Math.PI * e(u, .22, .4));
+    return { look: 1 - .5 * down, tilt: -.3 * down - .18 * bob, dip: 3 * bob,
+      blink: 1 - .9 * Math.sin(Math.PI * e(u, .6, .2)) };
+  });
+}
+
+// PerchMoments.doze, from awake (0) to asleep (1): the head goes under the wing.
+let drowsy = 0;
+function dozing(u) {
+  drowsy = u;
+  const t = 3.9 * u, e = (from, length) => rig.ease((t - from) / length);
+  return { gaze: 0, tilt: 0, look: 1 - .75 * e(0, .35) * (1 - e(.7, .35)), tuck: e(2.1, 1), dip: 6 * e(2.4, .8),
+    fluff: .9 * Math.sin(Math.PI * e(1.5, .45)) + .4 * e(1.75, .2),
+    blink: (1 - .9 * Math.sin(Math.PI * e(1.15, .45))) * (1 - e(2.3, .45)) };
 }
 
 function idle() {
@@ -174,12 +211,19 @@ function idle() {
   const bird = restingBird();
   if (!bird) return;
   clearTimeout(idleTimer);
-  asleep = false;
-  bird.classList.remove("sleeping");
+  if (asleep) {
+    asleep = false;
+    const from = dozing(drowsy);
+    perform(bird, .4, u => {
+      const k = 1 - rig.ease(u);
+      return { look: 1 - (1 - from.look) * k, tuck: from.tuck * k, fluff: from.fluff * k, dip: from.dip * k,
+        blink: 1 - (1 - from.blink) * k };
+    });
+  }
   idleTimer = setTimeout(() => {
     if (reduced.matches || !restingBird()) return;
     asleep = true;
-    restingBird().classList.add("sleeping");
+    perform(restingBird(), 3.9, dozing);
   }, document.querySelector(".stage .sd") ? between(60, 90) : between(100, 160));
 }
 
@@ -219,7 +263,6 @@ function hop(bird, next) {
 
 function onPerch(perch, bird) {
   bird.style.left = offset + "px";
-  bird.classList.toggle("sleeping", asleep);
   if (ravenNod) { ravenNod = false; nod(bird); }
   if (drawn !== S.screen && ["home", "card"].includes(S.screen)) {
     idle();
@@ -240,7 +283,7 @@ function onPerch(perch, bird) {
       { duration: 5000, delay: remaining - 5000, easing: "ease-in-out" });
   }
   if (duet) return;
-  bird.firstChild.addEventListener("click", e => {
+  bird.addEventListener("click", e => {
     if (reduced.matches || bird.getAnimations().some(a => !(a instanceof CSSTransition))) return;
     if (asleep) return idle();
     const now = performance.now();
@@ -257,12 +300,35 @@ function onPerch(perch, bird) {
 
 addEventListener("pointermove", e => {
   const bird = restingBird();
-  if (!bird || reduced.matches) return;
+  if (!bird || reduced.matches || duet) return;
   idle();
-  const head = bird.getBoundingClientRect();
-  const x = e.clientX - head.left - 5, y = e.clientY - head.top - 5;
-  bird.style.rotate = Math.hypot(x, y) < 90 ? Math.max(-14, Math.min(14, -y / 3)) + "deg" : "";
+  // Its head follows the mouse, as RavenStage does, and turns back to you once the mouse is gone.
+  const box = bird.getBoundingClientRect(), part = (from, length, v) => Math.min(1, Math.max(0, (v - from) / length));
+  const x = e.clientX - box.left - box.width * .38, y = e.clientY - box.top - box.height * .19;
+  lookToward({ look: 1 - .62 * part(6, 64, -x), gaze: -part(6, 50, x), tilt: .12 * part(6, 50, x) - .08 * part(18, 40, -y) });
 });
+addEventListener("pointerout", e => { if (!e.relatedTarget && restingBird()) lookToward({ look: 1, gaze: 0, tilt: 0 }); });
+
+let toward, seenAt = null;
+function lookToward(target) {
+  toward = target;
+  if (seenAt !== null) return;
+  seenAt = performance.now();
+  requestAnimationFrame(follow);
+}
+function follow() {
+  const bird = restingBird(), now = performance.now(), k = 1 - Math.exp((seenAt - now) / 90);
+  if (!bird || asleep || duet) { seenAt = null; return; }
+  let left = 0;
+  for (const key of ["look", "gaze", "tilt"]) {
+    const from = watch[key] ?? (key === "look" ? 1 : 0);
+    watch[key] = from + (toward[key] - from) * k;
+    left += Math.abs(toward[key] - watch[key]);
+  }
+  if (!act) rig.paint(bird, restPose({}));
+  seenAt = left > .002 ? now : null;
+  if (seenAt !== null) requestAnimationFrame(follow);
+}
 
 addEventListener("click", e => {
   if (!e.target.matches(".logo img") || reduced.matches ||

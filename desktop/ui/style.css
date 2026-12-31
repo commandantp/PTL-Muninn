@@ -41,6 +41,8 @@ main { flex: 1; overflow: auto; padding: 10px 30px 20px; }
 .tile { width: 64px; height: 64px; border-radius: 17px; background: var(--raised); border: 1px solid var(--strong); display: grid; place-items: center; }
 .tile svg { width: 32px; height: 32px; }
 svg.i.sd { width: 60px; height: 60px; stroke-width: .54; }
+svg.i.sd.done { width: 76px; height: 76px; }
+svg.i.sd.waiting { width: 150px; height: 150px; margin: 0 0 -6px; color: var(--strong); }
 .head h1 { font-size: 27px; line-height: 1.22; margin: 0; white-space: pre-line; text-wrap: balance; }
 .head p { margin: 7px 0 0; font-size: 15px; color: var(--muted); }
 .warnmark { color: var(--amber); display: inline-flex; vertical-align: -5px; margin-right: 10px; }
@@ -140,9 +142,19 @@ footer button:hover { color: var(--teal); }
 .stage { position: relative; padding-top: 16px; }
 .perch { position: absolute; pointer-events: none; width: 26px; height: 20px; }
 .raven { width: 100%; height: 100%; fill: var(--amber); fill-rule: evenodd; }
-.rest { top: 4px; }
-.rest:has(.companion) { margin-left: -19px; }
-.rest .companion { position: absolute; left: 21px; fill: #ffda92; transform: scaleX(-1); }
+/* Standing, painted by raven_rig.js. The sizes are the Mac's (Perches): --unit is a unit of the
+   drawing, --edge the top of the picture it stands on, --along how far its feet are from the middle. */
+.rest { --unit: .058px; --edge: 23px; --along: -3.4px; --body: var(--amber); --feather: #c5823e; --eye: var(--bg); --gap: var(--bg);
+  width: calc(540 * var(--unit)); height: calc(348 * var(--unit)); top: calc(var(--edge) - 338 * var(--unit)); margin-left: calc(2 * var(--along)); }
+.stage:has(.done) .rest { --unit: .0865px; --edge: 25px; --along: -4.3px; }
+.stage:has(.waiting) .rest { --unit: .08px; --edge: 34.5px; --along: -8.6px; }
+.stage:has(.tile) { padding-top: 28px; }
+.stage:has(.tile) .rest { --unit: .075px; --edge: 27.5px; --along: -9px; }
+.rest .raven { fill: none; fill-rule: nonzero; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+/* Two of them: they face each other, their tails outward. */
+.stage .rest:has(.companion) { --unit: .062px; margin-left: -36px; }
+.rest:has(.companion) .raven:not(.companion) { transform: scaleX(-1); }
+.rest .companion { --body: #f8d594; --feather: #d5a257; left: 28px; }
 .orbit { top: calc(50% + 8px); left: 50%; width: 22px; height: 22px; --radius: 49px; }
 .meter.flying { position: relative; overflow: visible; margin-top: 12px; }
 .flying i { border-radius: inherit; }
@@ -163,14 +175,12 @@ footer button:hover { color: var(--teal); }
   to { transform: translate(-50%, -50%) rotate(360deg) translateX(var(--radius)) rotate(180deg); }
 }
 @keyframes settle { from { transform: translate(-52px,-6px) rotate(-24deg); opacity: 0; } 80% { transform: translateY(2px); } }
-@keyframes arrive { from { transform: translate(70px,-20px) scaleX(-1); opacity: 0; } 45% { transform: translate(-36px,-12px) scaleX(-1); } 75% { transform: translate(12px,-17px) scaleX(-1); } }
+@keyframes arrive { from { transform: translate(70px,-20px); opacity: 0; } 60% { transform: translate(12px,-12px); } }
 @media (prefers-reduced-motion: reduce) { .orbit { display: none; } }
-.rest .raven { position: relative; transform-origin: 40% 95%; }
+.rest .raven { position: relative; }
 .rest .companion { position: absolute; }
 @media (prefers-reduced-motion: no-preference) {
-  .rest .raven { transition: rotate .25s ease; }
   .rest:not(:has(.companion)) path { pointer-events: visiblePainted; }
-  .rest .sleeping { transform: scaleY(.66) rotate(-8deg); transition: transform 3.9s; }
   .feather { position: absolute; top: 6px; left: 3px; width: 4px; height: 12px; background: var(--amber); border-radius: 90% 0; }
 }
 
@@ -179,7 +189,7 @@ header:has(.introBack) :is(button, select) { pointer-events: auto; }
 main:has(.intro) { margin-top: -28px; padding-top: 38px; padding-bottom: 6px; }
 .introBack { margin-right: auto; }
 .page.intro { text-align: center; justify-content: flex-start; gap: 0; align-items: center; }
-.welcomeFilm { width: min(420px, 100%); height: auto; margin: -35px 0 26px; flex-shrink: 0; }
+.welcomeFilm { width: min(420px, 100%); height: auto; margin: -47px 0 26px; flex-shrink: 0; }
 .intro h1 { margin: 0; line-height: 0; }
 .intro h1 img { height: 50px; max-width: 100%; object-fit: contain; }
 .tagline { font-size: 19px; font-weight: 500; margin: 12px 10px 24px; text-wrap: balance; }

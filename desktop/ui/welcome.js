@@ -18,8 +18,11 @@ function welcomePose(time) {
   const glide = e(1.17, .23) - e(1.6, .19) + e(4.74, .22) - e(5.18, .21);
   return {
     u, x, y, heading, sweep: (beat + (.66 + .04 * Math.sin(7 * t) - beat) * glide) * flying,
-    dip: 2.7 * Math.sin(Math.PI * e(2.52, .27)) + 4.8 * (e(4.05, .15) - e(4.21, .14)),
-    profile: e(2.01, .49) - e(4.29, .4),
+    dip: 19 * Math.sin(Math.PI * e(2.52, .27)) + 34 * (e(4.05, .15) - e(4.21, .14)),
+    profile: e(2.01, .49) - e(4.29, .4), fold: e(2.46, .38) - e(4.13, .24),
+    fan: e(1.95, .3) - e(2.55, .3) + .6 * (e(4.28, .18) - e(4.55, .3)),
+    legs: e(2.3, .2) - e(4.36, .16), perched: (t >= 2.53) - e(4.33, .08),
+    look: e(3.04, .27) - e(3.94, .21), gaze: e(3.9, .16) - e(4.4, .2), flying,
     tilt: .31 * (e(3.37, .18) - e(3.82, .17)) - .12 * Math.sin(Math.PI * e(2.7, .32)),
     blink: 1 - .92 * Math.sin(Math.PI * e(3.61, .15)),
     glow: e(0, .32) - e(.35, .43) + e(5.56, .38) - e(6, .64),
@@ -29,13 +32,15 @@ function welcomePose(time) {
 }
 
 function welcomeFilm() {
-  const canvas = h("canvas.welcomeFilm", { width: 840, height: 352, "aria-hidden": "true" });
+  const canvas = h("canvas.welcomeFilm", { width: 840, height: 376, "aria-hidden": "true" });
   const ctx = canvas.getContext("2d"), amber = "#f1b26a", green = "#6ccb8e", bg = "#061a22";
+  // The amber, turned `k` of the way to the darker feather.
+  const beak = k => "rgb(" + [[241, 197], [178, 130], [106, 62]].map(([a, b]) => Math.round(a + (b - a) * k)) + ")";
+  const colors = { body: amber, feather: "#c5823e", eye: bg, gap: bg, beak };
   const card = new Path2D("M32 16H88L107 35V119Q107 126 100 126H32Q25 126 25 119V23Q25 16 32 16Z");
   const way = new Path2D("M66 84.8Q199.75 -53.76 333.5 27.3");
   const drive = new Path2D();
   drive.roundRect(269, 48, 126, 78, 13);
-  const side = new Path2D(guardian);
   function circle(x, y, r, color) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -44,8 +49,8 @@ function welcomeFilm() {
   }
   function draw(time) {
     const p = welcomePose(time);
-    ctx.setTransform(2, 0, 0, 2, 0, 96);
-    ctx.clearRect(0, -48, 420, 176);
+    ctx.setTransform(2, 0, 0, 2, 0, 120);
+    ctx.clearRect(0, -60, 420, 188);
     ctx.save();
     ctx.lineCap = "round";
     ctx.setLineDash([1, 7]);
@@ -54,7 +59,7 @@ function welcomeFilm() {
     ctx.strokeStyle = "#27505a";
     ctx.stroke(way);
     ctx.beginPath();
-    ctx.rect(0, -48, p.x, 176);
+    ctx.rect(0, -60, p.x, 188);
     ctx.clip();
     ctx.strokeStyle = amber;
     ctx.globalAlpha *= .7;
@@ -96,30 +101,15 @@ function welcomeFilm() {
     ctx.restore();
 
     ctx.save();
-    ctx.translate(p.x, p.y + p.dip);
+    const unit = .1414 * (1 + .1 * Math.sin(Math.PI * p.u)), dt = 1 / 60;
+    const turning = (welcomePose(time + dt).heading - welcomePose(Math.max(0, time - dt)).heading) / dt / 2;
+    ctx.translate(p.x, p.y + p.dip * .1414);
     ctx.rotate(p.heading);
-    ctx.fillStyle = ctx.shadowColor = amber;
+    ctx.shadowColor = amber;
     ctx.shadowBlur = 20 * p.glow;
-    if (p.profile < 1) {
-      ctx.save();
-      ctx.globalAlpha = 1 - p.profile;
-      const scale = .1414 * (1 + .1 * Math.sin(Math.PI * p.u));
-      ctx.scale(scale, scale);
-      ctx.translate(-512, -610);
-      ctx.fill(new Path2D(sweptOutline(p.sweep, welcomePose(time - .05).sweep)));
-      ctx.restore();
-    }
-    if (p.profile > 0) {
-      ctx.globalAlpha = p.profile;
-      ctx.scale(2.4, 2.25 - p.dip / 20);
-      ctx.translate(-11, -11);
-      ctx.fill(side);
-      ctx.translate(7, 5);
-      ctx.rotate(p.tilt);
-      circle(0, 0, 3.6, amber);
-      ctx.scale(1, p.blink);
-      circle(-1, -1, .95, bg);
-    }
+    ctx.scale(unit, unit);
+    rig.draw(ctx, rig.pose({ ...p, travel: p.u, sweepTips: welcomePose(Math.max(0, time - .05)).sweep,
+      bank: Math.max(-.18, Math.min(.18, .1 * turning)) * p.flying }), colors);
     ctx.restore();
   }
 
