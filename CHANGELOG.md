@@ -8,6 +8,10 @@ What changed in PTL Muninn, newest first.
   was copied and checked, and after the copy to the backup drive when that
   copy starts by itself. If a file could not be read or copied, or the import
   stopped, it stays silent. A switch in Settings, under More, turns it off.
+- **The Mac stays awake during a copy.** Before, a Mac left alone could go to
+  sleep in the middle of a long import, and the copy waited until it woke up.
+  The screen still turns off as usual, and closing the lid still puts the Mac
+  to sleep. Suggested by @sebus066.
 
 ## 1.0.3 (2026-12-21)
 

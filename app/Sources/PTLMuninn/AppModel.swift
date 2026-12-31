@@ -164,6 +164,8 @@ final class AppModel: ObservableObject {
     @Published var croaks = true
     /// Plays the croak. Only the real window has one: trials count, pictures are silent.
     var croak: (() -> Void)?
+    /// Keeps the Mac awake during a copy or a comparison (decision 63).
+    let awake = Awake()
     @Published var scan: JSONValue = .null
     @Published var plan: JSONValue = .null
     @Published var readDone = 0
@@ -958,6 +960,8 @@ final class AppModel: ObservableObject {
         homeNoteFolder = ""
         screen = .reading
         Task {
+            awake.hold()
+            defer { awake.letGo() }
             do {
                 _ = try await client.call("learn", [:], onEvent: { event in
                     Task { @MainActor in
@@ -1223,6 +1227,8 @@ final class AppModel: ObservableObject {
         homeNoteFolder = ""
         screen = .comparing
         Task {
+            awake.hold()
+            defer { awake.letGo() }
             do {
                 let outcome = try await client.call("confirm_copies", ["scan_id": id], started: { [weak self] id in
                     Task { @MainActor in self?.runRequest = id }
@@ -1316,6 +1322,9 @@ final class AppModel: ObservableObject {
 
     private func carryOut(_ method: String, _ params: [String: Any]) async {
         guard let client else { return }
+        // Until the copy to the backup drive that may follow by itself has ended too.
+        awake.hold()
+        defer { awake.letGo() }
         progress = .null
         transfer += 1
         failuresOpen = false

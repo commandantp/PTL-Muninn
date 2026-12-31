@@ -1595,3 +1595,27 @@ card".
 
 Tests: `PTLMuninn --raven-check` (the rule, the switch, the file) and
 `--selftest --do`, which counts the croaks of a whole import.
+
+## 63. The Mac stays awake during a copy (2026-12-31)
+
+sebus066, who made a window for Windows and Linux, saw that nothing kept the
+Mac awake during a copy. A Mac left alone could go to sleep in the middle of a
+long import. Nothing was lost, but the copy waited until someone came back.
+
+- **Only while files are copied, compared or read for the first time**: the
+  import, a run that is continued, the copy to the backup drive, "Compare", and
+  the one reading of the working drive. Not while a card waits on screen.
+- **The screen still turns off.** Only the sleep of the Mac is held back, with
+  the request Apple has for work a person started (`.userInitiated`).
+- **Closing the lid still puts the Mac to sleep**, and so does "Sleep" in the
+  Apple menu: that is the person's choice. The run is then continued as after
+  any interruption.
+- **On battery too.** A copy that stops halfway helps nobody, and the run can be
+  continued if the battery ends.
+- **No switch.** It lasts as long as the copy, and nobody has a reason to want
+  the copy to stop.
+- **In the window, not in the engine**: it is the Mac's, and the engine used
+  from a terminal has `caffeinate`.
+
+Tests: `PTLMuninn --awake-check`, and `--selftest --do`, which fails when a
+copy runs without it or when it is still held after the end.

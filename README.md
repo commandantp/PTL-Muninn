@@ -66,6 +66,9 @@ card yet" until it can prove otherwise.
 - **Survives interruptions.** Pull the card or the drive, quit the app, or lose
   power in the middle of a copy: nothing is lost or doubled, and Muninn offers
   to continue where it stopped.
+- **Keeps the Mac awake during a copy.** The screen can turn off, but the Mac
+  does not go to sleep by itself before the last file is checked. Closing the
+  lid still puts it to sleep.
 - **Asks instead of guessing.** If the card still holds photos from days you
   already imported that you never brought in, Muninn asks whether you want
   them. If it finds a file it does not know, it names it.

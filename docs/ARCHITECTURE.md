@@ -329,6 +329,7 @@ built from the engine's codes and counts.
 | `Install.swift` | "Move Muninn to your Applications folder?" (`MoveScreen`) and the move itself (`Install`): the real place of the app, the copy, the Trash, the relaunch, the eject |
 | `CardSwitch.swift` | "Open Muninn when a memory card goes in": the switch as macOS has it, the choice Muninn remembers, what each start puts back (`CardSwitch`), and its check on a double of macOS (`--card-switch-check`) |
 | `Croak.swift` | the raven's croak when a card is done: when it is earned (`Croak.earned`), the switch in Settings, More, kept in the app's own defaults, and the sound (`Resources/raven-croak.wav`) |
+| `Awake.swift` | keeps the Mac from going to sleep by itself during a copy, a comparison or the first reading of the working drive (`Awake`), and its check, which also asks macOS what it holds (`--awake-check`) |
 | `../MuninnCards/main.swift` | the card watcher, a program of its own (`Contents/MacOS/muninn-cards`), below |
 | `SelfTest.swift`, `Snapshots.swift` | the two ways to check the window without a person (below) |
 
@@ -715,6 +716,15 @@ only: pictures are silent, and `--selftest` counts the croaks and fails when
 the number is not the one the runs earned. `--raven-check` holds the rule and
 the sound file to what is said here.
 
+### Awake during a copy
+
+`AppModel` holds `Awake` around `run` and `resume` (the copy to the backup
+drive that follows by itself runs inside the import's hold), `confirm_copies`
+and `learn`, and lets it go when they end, well or not (decision 63). It is
+one `beginActivity(.userInitiated)` of macOS however many works are nested,
+and it ends with the app if the app quits. `--selftest` fails when a copy runs
+without it, or when it is still held after the end.
+
 ### Opening when a card goes in
 
 macOS cannot open an app when a drive is plugged in. The app carries a second,
@@ -807,6 +817,9 @@ the app quits, as Sparkle always does.
 - `PTLMuninn --card-switch-check` holds the memory card switch to its rules
   through updates, restarts and refusals, on a double of macOS. It registers
   nothing.
+- `PTLMuninn --awake-check` holds "awake during a copy" to its rules on a
+  double, then asks macOS what it really keeps from happening: the sleep of the
+  Mac, not of the screen, and nothing once it is let go.
 - `PTLMuninn --pacing [seconds]` checks the bar against made-up words of the
   engine (never ahead, never back, its largest move per picture), then opens
   the smallest window on the copying screen for a few seconds each: 60

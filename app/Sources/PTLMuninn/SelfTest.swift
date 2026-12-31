@@ -210,6 +210,7 @@ enum SelfTest {
                 }
             case .running:
                 phases.insert(model.progress["phase"].string)
+                guard model.awake.works > 0 else { return fail(model, "the Mac could go to sleep during the copy") }
                 if let n = cancelAfter, !cancelSent, model.progress["files_done"].int >= n {
                     cancelSent = true
                     say("cancel sent at \(model.progress["files_done"].int) of "
@@ -221,6 +222,7 @@ enum SelfTest {
                 say("stopped: \(r["state"].string), \(r["done"].int) of \(r["files"].int) done, "
                     + "\(r["left"].int) left, reason: \(Sentences.stop(r, drive: model.driveName))")
                 guard croaks == 0 else { return fail(model, "it croaked for a run that stopped") }
+                guard await maySleep(model) else { return fail(model, "the Mac is kept awake after a run that stopped") }
                 if cancelSent, !resumed {
                     resumed = true
                 } else if args.contains("--resume-when-back"), comebacks < 3 {
@@ -262,6 +264,7 @@ enum SelfTest {
                 say("croaks: \(croaks)")
                 guard croaks == earned else { return fail(model, "the croak should have come \(earned) times") }
                 croaks = 0
+                guard await maySleep(model) else { return fail(model, "the Mac is kept awake after the copy") }
                 if cardCopy, model.before.isNull, !copy.isNull {
                     cardCopy = false
                     phases = []
@@ -284,6 +287,12 @@ enum SelfTest {
             }
         }
         return fail(model, "timed out")
+    }
+
+    /// Nothing keeps the Mac awake once the work has ended.
+    private static func maySleep(_ model: AppModel) async -> Bool {
+        for _ in 0..<50 where model.awake.works > 0 { try? await Task.sleep(nanoseconds: 20_000_000) }
+        return model.awake.works == 0
     }
 
     /// "Eject card" on the done screen, as a click does it: only for the disk image named

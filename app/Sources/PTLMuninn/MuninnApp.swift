@@ -20,6 +20,9 @@ enum Main {
             Task { @MainActor in exit(await CardSwitchCheck.run()) }
             RunLoop.main.run()
         }
+        if args.contains("--awake-check") {
+            exit(MainActor.assumeIsolated { AwakeCheck.run() })
+        }
         if args.contains("--raven-trial") {
             let seconds = value("--raven-trial").flatMap { Double($0) } ?? 6
             Task { @MainActor in exit(await RavenTrial.run(seconds: seconds)) }
