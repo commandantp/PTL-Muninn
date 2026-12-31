@@ -62,7 +62,8 @@ cp "$BIN/PTLMuninn" "$APP/Contents/MacOS/PTLMuninn"
 # The card watcher, and what macOS needs to start it at login once the setting is on.
 cp "$BIN/MuninnCards" "$APP/Contents/MacOS/muninn-cards"
 cp Resources/com.pierretlambert.muninn.cards.plist "$APP/Contents/Library/LaunchAgents/"
-cp Resources/AppIcon.icns Resources/logo-white.png Resources/Localizable.xcstrings \
+cp Resources/AppIcon.icns Resources/logo-white.png Resources/raven-croak.wav \
+   Resources/Localizable.xcstrings \
    "$APP/Contents/Resources/"
 # What macOS shows under its question for a card, a folder in Documents, Desktop or Downloads,
 # or a network drive, in the seven languages (decision 59). The window's own sentences stay in

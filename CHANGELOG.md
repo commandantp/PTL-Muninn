@@ -21,10 +21,30 @@ What changed in PTL Muninn, newest first.
 - **On Windows and Linux, the computer stays awake while files are copied**,
   resumed or compared. The screen may still turn off, and closing the lid of a
   laptop still puts it to sleep.
+
+## 1.0.4 (2026-12-31)
+
+- **A file the card cannot describe now keeps the card from being called safe
+  to format.** On a damaged card, asking for a file's size or date can fail.
+  Before, Muninn left such a file out without a word, and "Safe to format"
+  could say yes although that photo had never been copied. Now Muninn says
+  that a file on the card could not be read, and the card is not safe to
+  format. Found and fixed by @TabouretLudique.
+- **Muninn croaks when a card is done.** A short raven's call, once every file
+  was copied and checked, and after the copy to the backup drive when that
+  copy starts by itself. If a file could not be read or copied, or the import
+  stopped, it stays silent. A switch in Settings, under More, turns it off.
+- **The Mac stays awake during a copy.** Before, a Mac left alone could go to
+  sleep in the middle of a long import, and the copy waited until it woke up.
+  The screen still turns off as usual, and closing the lid still puts the Mac
+  to sleep. Suggested by @sebus066.
 - **A file without a date no longer stops the copy of a card.** Cameras leave
-  some of their own files undated, such as an empty `SONYCARD.IND`: on Windows,
-  one was enough to stop "Copy the card" before anything was copied. Found and
-  fixed by TabouretLudique.
+  some of their own files undated, and on some systems one of them was enough
+  to stop everything. Fixed by @TabouretLudique.
+- **The engine runs on Windows, from a terminal.** There is no app for Windows
+  yet. This first step is by @TabouretLudique, with two smaller fixes: the
+  command goes on when a file's name has letters its output cannot write, and
+  ExifTool no longer shares the input the window writes to.
 
 ## 1.0.3 (2026-12-21)
 

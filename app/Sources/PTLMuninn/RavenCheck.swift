@@ -16,6 +16,7 @@ enum RavenCheck {
         perches()
         feathers()
         huginnRules()
+        croakRules()
         stageRules()
         print(failures.isEmpty ? "raven check: \(count) checks passed"
                                : "raven check: \(failures.count) of \(count) checks failed")
@@ -385,6 +386,51 @@ enum RavenCheck {
         check(ledger.decide(eligible: true, roll: 0, now: now.addingTimeInterval(600)) == nil, "Huginn: not within the hour")
         check(ledger.decide(eligible: true, roll: 0.01, now: now.addingTimeInterval(7200)) == .again, "Huginn: comes again by chance")
         check(ledger.decide(eligible: true, roll: 0.5, now: now.addingTimeInterval(7200)) == nil, "Huginn: not by most dice")
+    }
+
+    // ---- the croak ---------------------------------------------------------------------------
+
+    /// The croak says "all is well" to someone who is not looking: never after a failure.
+    private static func croakRules() {
+        func run(_ state: String, done: Int = 633, failed: Int = 0, left: Int = 0) -> JSONValue {
+            JSONValue.parse(#"{"state": "\#(state)", "done": \#(done), "failed": \#(failed), "left": \#(left)}"#)
+        }
+        func card(_ why: String, unreadable: Int = 0) -> JSONValue {
+            JSONValue.parse(#"{"safe": false, "why": [\#(why)], "counts": {"unreadable": \#(unreadable)}}"#)
+        }
+        let good = run("completed")
+        let one = card(#"{"code": "no_second_copy", "count": 633}"#)
+        check(Croak.earned(by: [.null, good], safe: one), "croak: an import that went well, no second copy yet")
+        check(Croak.earned(by: [good, good], safe: card("")), "croak: an import and the copy of the card after it")
+        let silent: [(String, [JSONValue])] = [
+            ("one file that failed", [.null, run("completed_with_errors", done: 632, failed: 1, left: 1)]),
+            ("a failed file, whatever the state says", [.null, run("completed", failed: 1)]),
+            ("a file left", [.null, run("completed", left: 1)]),
+            ("a run stopped by the person", [.null, run("cancelled", done: 10, left: 623)]),
+            ("a run cut short", [.null, run("interrupted", done: 10, left: 623)]),
+            ("an import that failed before a good copy", [run("completed_with_errors", failed: 1, left: 1), good]),
+            ("a good import before a copy that failed", [good, run("completed_with_errors", failed: 1, left: 1)]),
+            ("no run at all", [.null, .null]),
+            ("an answer that says nothing", [.null, JSONValue.parse("{}")]),
+        ]
+        for (name, runs) in silent { check(!Croak.earned(by: runs, safe: one), "no croak after \(name)") }
+        let unread = #"{"code": "unreadable", "count": 1}"#
+        check(!Croak.earned(by: [.null, good], safe: card(unread, unreadable: 1)), "no croak with a photo the card could not give")
+        check(!Croak.earned(by: [good, good], safe: card(unread)), "no croak with a folder the card could not list")
+
+        let store = UserDefaults(suiteName: "muninn-raven-check")!
+        store.removePersistentDomain(forName: "muninn-raven-check")
+        defer { store.removePersistentDomain(forName: "muninn-raven-check") }
+        check(Croak.isOn(in: store), "croak: on until it is turned off")
+        Croak.set(false, in: store)
+        check(!Croak.isOn(in: store), "croak: off stays off")
+        Croak.set(true, in: store)
+        check(Croak.isOn(in: store), "croak: on again")
+
+        let voice = Croak()
+        check(voice.length > 0.3 && voice.length < 3, "croak: the sound is in the app, and short (\(voice.length) s)")
+        check(voice.play(volume: 0), "croak: macOS can play it")
+        check(AppModel().croak == nil, "croak: pictures are silent")
     }
 
     // ---- the director ------------------------------------------------------------------------

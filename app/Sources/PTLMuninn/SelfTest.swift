@@ -183,6 +183,9 @@ enum SelfTest {
         } else if cardCopy {
             return fail(model, "--card-copy needs a backup drive in the settings")
         }
+        // The croak is counted, never heard: once for each operation that went well.
+        var croaks = 0
+        model.croak = { croaks += 1 }
         if !model.unfinishedRun.isNull {
             say("continuing run \(model.unfinishedRun["session"].int)")
             model.resume(model.unfinishedRun["session"].int)
@@ -207,6 +210,7 @@ enum SelfTest {
                 }
             case .running:
                 phases.insert(model.progress["phase"].string)
+                guard model.awake.works > 0 else { return fail(model, "the Mac could go to sleep during the copy") }
                 if let n = cancelAfter, !cancelSent, model.progress["files_done"].int >= n {
                     cancelSent = true
                     say("cancel sent at \(model.progress["files_done"].int) of "
@@ -217,6 +221,8 @@ enum SelfTest {
                 let r = model.result
                 say("stopped: \(r["state"].string), \(r["done"].int) of \(r["files"].int) done, "
                     + "\(r["left"].int) left, reason: \(Sentences.stop(r, drive: model.driveName))")
+                guard croaks == 0 else { return fail(model, "it croaked for a run that stopped") }
+                guard await maySleep(model) else { return fail(model, "the Mac is kept awake after a run that stopped") }
                 if cancelSent, !resumed {
                     resumed = true
                 } else if args.contains("--resume-when-back"), comebacks < 3 {
@@ -254,6 +260,11 @@ enum SelfTest {
                 say("safe copies: \(model.safe["copies"].int) of 2, safe: \(model.safe["safe"].bool), "
                     + "\(reasons(model))")
                 places(model)
+                let earned = Croak.earned(by: [model.before, r], safe: model.safe) ? 1 : 0
+                say("croaks: \(croaks)")
+                guard croaks == earned else { return fail(model, "the croak should have come \(earned) times") }
+                croaks = 0
+                guard await maySleep(model) else { return fail(model, "the Mac is kept awake after the copy") }
                 if cardCopy, model.before.isNull, !copy.isNull {
                     cardCopy = false
                     phases = []
@@ -276,6 +287,12 @@ enum SelfTest {
             }
         }
         return fail(model, "timed out")
+    }
+
+    /// Nothing keeps the Mac awake once the work has ended.
+    private static func maySleep(_ model: AppModel) async -> Bool {
+        for _ in 0..<50 where model.awake.works > 0 { try? await Task.sleep(nanoseconds: 20_000_000) }
+        return model.awake.works == 0
     }
 
     /// "Eject card" on the done screen, as a click does it: only for the disk image named

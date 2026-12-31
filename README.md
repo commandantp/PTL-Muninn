@@ -66,6 +66,9 @@ card yet" until it can prove otherwise.
 - **Survives interruptions.** Pull the card or the drive, quit the app, or lose
   power in the middle of a copy: nothing is lost or doubled, and Muninn offers
   to continue where it stopped.
+- **Keeps the Mac awake during a copy.** The screen can turn off, but the Mac
+  does not go to sleep by itself before the last file is checked. Closing the
+  lid still puts it to sleep.
 - **Asks instead of guessing.** If the card still holds photos from days you
   already imported that you never brought in, Muninn asks whether you want
   them. If it finds a file it does not know, it names it.
@@ -247,7 +250,8 @@ Later, in the settings (the gear button): "Ask where to import" (Settings, 3)
 can be turned off to send every clean import to the main inbox without a
 question, "In a project, photos go to" (Settings, 2) says where its photos
 land, and "Open Muninn when a memory card goes in" (Settings, More) opens the
-app for you.
+app for you. "Play a raven's croak when a card is done", there too, can be
+turned off.
 
 **Each card**
 
@@ -439,4 +443,6 @@ license, so it stays open for everyone.
 
 Made by Pierre T. Lambert, with love. Dates and ratings are read with
 [ExifTool](https://exiftool.org) by Phil Harvey. Updates come through
-[Sparkle](https://sparkle-project.org).
+[Sparkle](https://sparkle-project.org). The croak is
+[a raven of Yellowstone](https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm),
+recorded by David Restivo, National Park Service (public domain).

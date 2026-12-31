@@ -1557,3 +1557,65 @@ not go back to one), so the same repair serves both.
 Tests: `PTLMuninn --card-switch-check`. What macOS itself does can only be seen
 in a real update of an installed app: the log line of `CardSwitch` says what
 each start did.
+
+## 62. The raven croaks when a card is done (2026-12-26)
+
+Pierre asked for "a raven sound like croa croa when it is done importing a
+card".
+
+- **Only when all went well.** Someone who hears it is not looking at the
+  screen and may format the card next. One file that failed, a run that was
+  stopped or cut short: silence, which means "come and look". The same for a
+  photo or a folder the card could not give: it never enters a run, so no run
+  counts it as failed, and the croak asks "Safe to format" whether there is one.
+- **Once for the whole operation.** With the copy to the backup drive set to
+  "Always", it comes after that copy. A field backup croaks too: silence after
+  one would sound like a failure.
+- **It does not say "Safe to format".** It says that what was asked is done;
+  the done screen still says what the card lacks.
+- **A switch, on at first**, in Settings, More: cards are also imported in
+  churches and in shared offices. It is this Mac's, so it is in the app's own
+  defaults, like the language, and not in `settings.json`. Turning it on plays
+  the croak once.
+- **A real raven, that anyone may pass on**, since the app is under GPL-3.0.
+  Pierre chose the raven of Black Sand Basin in Yellowstone, recorded by David
+  Restivo for the National Park Service:
+  https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm. The park's
+  sound library says its files "are in the public domain" and asks for the
+  credit, which is in the README and in the notices of the app. Recordings
+  under a non-commercial license (xeno-canto, Animal Diversity Web) or from a
+  music subscription were left aside.
+- **Its first two croaks**, with their own second between them, which Pierre
+  liked better than the last two, closer together. `Resources/raven-croak.wav` is made
+  from `yell-RavenBlackSandBasin.mp3` (SHA-256 538acbc5...797fbf13) with
+  `ffmpeg -i yell-RavenBlackSandBasin.mp3 -map_metadata -1 -af
+  "atrim=3.86:5.56,asetpts=PTS-STARTPTS,highpass=f=200,highpass=f=200,volume=13dB,afade=t=in:d=0.04,afade=t=out:st=1.38:d=0.32"
+  -c:a pcm_s16le raven-croak.wav`. The rumble of the hot springs under 200 Hz is
+  taken out; nothing else is changed.
+
+Tests: `PTLMuninn --raven-check` (the rule, the switch, the file) and
+`--selftest --do`, which counts the croaks of a whole import.
+
+## 63. The Mac stays awake during a copy (2026-12-31)
+
+sebus066, who made a window for Windows and Linux, saw that nothing kept the
+Mac awake during a copy. A Mac left alone could go to sleep in the middle of a
+long import. Nothing was lost, but the copy waited until someone came back.
+
+- **Only while files are copied, compared or read for the first time**: the
+  import, a run that is continued, the copy to the backup drive, "Compare", and
+  the one reading of the working drive. Not while a card waits on screen.
+- **The screen still turns off.** Only the sleep of the Mac is held back, with
+  the request Apple has for work a person started (`.userInitiated`).
+- **Closing the lid still puts the Mac to sleep**, and so does "Sleep" in the
+  Apple menu: that is the person's choice. The run is then continued as after
+  any interruption.
+- **On battery too.** A copy that stops halfway helps nobody, and the run can be
+  continued if the battery ends.
+- **No switch.** It lasts as long as the copy, and nobody has a reason to want
+  the copy to stop.
+- **In the window, not in the engine**: it is the Mac's, and the engine used
+  from a terminal has `caffeinate`.
+
+Tests: `PTLMuninn --awake-check`, and `--selftest --do`, which fails when a
+copy runs without it or when it is still held after the end.
