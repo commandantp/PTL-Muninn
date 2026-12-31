@@ -866,3 +866,89 @@ def test_the_overview_without_a_card(client, tmp_path):
     wrong = client.call("preview", patch={"picks": {"stars_min": 9}})
     assert [(i["field"], i["code"]) for i in wrong["issues"]] == [("picks.stars_min", "choice")]
     assert client.fail("set_settings", patch={"names": {"date_undated_videos": True}})["code"] == "config"
+
+
+def test_cloud_api_upload_and_resume_over_protocol(tmp_path):
+    """plan_upload, run_upload and resume over JSON Lines, keeping Safe to format off."""
+    import http.server
+    import threading
+
+    secret = "protocol-upload-token-123"
+    received: dict[str, bytes] = {}
+    fail_once = {"armed": True}
+    lock = threading.Lock()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format, *args):  # noqa: A002
+            pass
+
+        def _json(self, code, data):
+            raw = json.dumps(data).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+            if self.headers.get("Authorization") != f"Bearer {secret}":
+                self._json(401, {"error": "unauthorized"})
+                return
+            if self.path == "/presign":
+                self._json(200, {"uploadUrl": f"http://127.0.0.1:{port}/put/{body['filename']}",
+                                 "key": f"k/{body['filename']}"})
+            elif self.path == "/complete":
+                self._json(200, {"ok": True})
+            else:
+                self._json(404, {"error": "not found"})
+
+        def do_PUT(self):
+            raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            assert "Authorization" not in self.headers
+            with lock:
+                if fail_once["armed"] and self.path.endswith("A7V00001.ARW"):
+                    fail_once["armed"] = False
+                    self._json(500, {"error": "temporary"})
+                    return
+                received[self.path] = raw
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    c = Client(tmp_path / "data", MUNINN_CLOUD_TOKEN=secret)
+    try:
+        work, card = _ready(c, tmp_path, count=2, size=12_000)
+        c.call("set_settings", patch={
+            "cloud": {
+                "method": "api",
+                "api": {
+                    "mode": "presigned",
+                    "presign_url": f"http://127.0.0.1:{port}/presign",
+                    "complete_url": f"http://127.0.0.1:{port}/complete",
+                    "auth_env": "MUNINN_CLOUD_TOKEN",
+                },
+            },
+        })
+        scan = c.call("scan", root=str(card))
+        plan = c.call("plan_upload", scan_id=scan["scan_id"], items=True)
+        assert plan["mode"] == "cloud_upload" and plan["summary"]["to_upload"] == 2
+        assert received == {}
+
+        first = c.call("run_upload", plan_id=plan["plan_id"])
+        assert first["kind"] == "cloud_upload" and first["state"] == "completed_with_errors"
+        assert first["done"] == 1 and first["failed"] == 1
+
+        resumed = c.call("resume", session=first["id"])
+        assert resumed["state"] == "completed" and resumed["done"] == 2
+        assert len(received) == 2
+        assert c.call("safe_to_format", scan_id=scan["scan_id"])["safe"] is False
+    finally:
+        c.close()
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join(timeout=5)

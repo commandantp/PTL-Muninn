@@ -34,7 +34,44 @@ DEFAULTS: dict[str, Any] = {
     # The drive that gets a copy of each card (import.backup_layout says how). Empty:
     # there is none.
     "backup_drive": {"name": "", "uuid": "", "path": ""},
-    "cloud": {"method": "none", "freefilesync_job": "", "synced_folder": ""},
+    "cloud": {
+        "method": "none",
+        "freefilesync_job": "",
+        "synced_folder": "",
+        "api": {
+            "mode": "presigned",          # presigned | direct
+            "presign_url": "",
+            "complete_url": "",
+            "upload_url": "",
+            "method": "PUT",              # PUT | POST
+            "body": "multipart",          # multipart | raw (direct mode only)
+            "file_field": "file",         # multipart file field (direct multipart)
+            "auth_env": "",               # env var name holding token; never stored in settings
+            "auth_header": "Authorization",
+            "auth_prefix": "Bearer ",
+            "headers": {},                # extra static headers for API endpoints
+            "presign_fields": {
+                "filename": "{filename}",
+                "contentType": "{content_type}",
+                "fileSize": "{size}",
+            },
+            "upload_url_field": "uploadUrl",
+            "remote_key_field": "key",
+            "complete_fields": {
+                "key": "{remote_key}",
+                "filename": "{filename}",
+                "fileSize": "{size}",
+                "contentType": "{content_type}",
+                "sha256": "{sha256}",
+            },
+            "extra_fields": {},           # extra multipart form fields (direct multipart)
+            "picks_only": False,
+            "extensions": [],             # e.g. ["JPG", "JPEG", "PNG"]; [] = all extensions
+            "max_file_mb": 0,             # 0 = no limit
+            "timeout_seconds": 120,
+            "allow_insecure_http": False,
+        },
+    },
     # The software that holds your picks, and where its catalog is. Muninn never writes
     # to a catalog. "software" is one of LIBRARY_SOFTWARE.
     "library": {"software": "none", "catalog": "", "check_picks": False,
@@ -127,7 +164,7 @@ DEFAULTS: dict[str, Any] = {
 }
 
 _MODES = {"together", "action_apart", "per_camera"}
-_CLOUD = {"none", "freefilesync", "synced_folder"}
+_CLOUD = {"none", "freefilesync", "synced_folder", "api"}
 LIBRARY_SOFTWARE = ("none", "lightroom_classic", "capture_one", "on1", "dxo", "lightcraft")
 
 
@@ -341,7 +378,9 @@ class Settings:
             add("import.confirm_known", "choice", "import.confirm_known must be sample or full")
         if d["cloud"]["method"] not in _CLOUD:
             add("cloud.method", "choice",
-                "cloud.method must be none, freefilesync or synced_folder")
+                "cloud.method must be none, freefilesync, synced_folder or api")
+        elif d["cloud"]["method"] == "api":
+            self._check_cloud_api(add, d["cloud"].get("api") or {})
         if d["library"]["software"] not in LIBRARY_SOFTWARE:
             add("library.software", "choice",
                 "library.software must be one of " + ", ".join(LIBRARY_SOFTWARE))
@@ -421,6 +460,72 @@ class Settings:
         return out
 
     @staticmethod
+    def _check_cloud_api(add, api: dict) -> None:
+        from .uploader import validate_url
+
+        if not isinstance(api, dict):
+            add("cloud.api", "choice", "cloud.api must be an object")
+            return
+        mode = api.get("mode")
+        if mode not in {"presigned", "direct"}:
+            add("cloud.api.mode", "choice", "cloud.api.mode must be presigned or direct")
+        if str(api.get("method") or "").upper() not in {"PUT", "POST"}:
+            add("cloud.api.method", "choice", "cloud.api.method must be PUT or POST")
+        if api.get("body") not in {"multipart", "raw"}:
+            add("cloud.api.body", "choice", "cloud.api.body must be multipart or raw")
+        allow_http = api.get("allow_insecure_http")
+        if not isinstance(allow_http, bool):
+            add("cloud.api.allow_insecure_http", "choice",
+                "cloud.api.allow_insecure_http must be true or false")
+            allow_http = False
+        if not isinstance(api.get("picks_only"), bool):
+            add("cloud.api.picks_only", "choice", "cloud.api.picks_only must be true or false")
+        if mode == "presigned":
+            try:
+                validate_url(str(api.get("presign_url") or ""), allow_insecure_http=allow_http)
+            except ConfigError as exc:
+                add("cloud.api.presign_url", "url", str(exc))
+            complete_url = str(api.get("complete_url") or "").strip()
+            if complete_url:
+                try:
+                    validate_url(complete_url, allow_insecure_http=allow_http)
+                except ConfigError as exc:
+                    add("cloud.api.complete_url", "url", str(exc))
+            if not str(api.get("upload_url_field") or "").strip():
+                add("cloud.api.upload_url_field", "empty",
+                    "cloud.api.upload_url_field cannot be empty")
+        elif mode == "direct":
+            try:
+                validate_url(str(api.get("upload_url") or ""), allow_insecure_http=allow_http)
+            except ConfigError as exc:
+                add("cloud.api.upload_url", "url", str(exc))
+        max_mb = api.get("max_file_mb")
+        if isinstance(max_mb, bool) or not isinstance(max_mb, (int, float)) or max_mb < 0:
+            add("cloud.api.max_file_mb", "choice",
+                "cloud.api.max_file_mb must be zero or a positive number")
+        timeout = api.get("timeout_seconds")
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+            add("cloud.api.timeout_seconds", "choice",
+                "cloud.api.timeout_seconds must be a positive number")
+        exts = api.get("extensions")
+        if not isinstance(exts, list) or not all(isinstance(x, str) for x in exts):
+            add("cloud.api.extensions", "choice",
+                "cloud.api.extensions must be a list of file extensions")
+        for key in ("headers", "presign_fields", "complete_fields", "extra_fields"):
+            if not isinstance(api.get(key), dict):
+                add(f"cloud.api.{key}", "choice", f"cloud.api.{key} must be an object")
+        for key in ("auth_header", "auth_prefix"):
+            val = str(api.get(key) or "")
+            if "\r" in val or "\n" in val:
+                add(f"cloud.api.{key}", "header", f"cloud.api.{key} must not contain line breaks")
+        headers = api.get("headers")
+        if isinstance(headers, dict):
+            for hk, hv in headers.items():
+                if "\r" in str(hk) or "\n" in str(hk) or "\r" in str(hv) or "\n" in str(hv):
+                    add("cloud.api.headers", "header",
+                        "cloud.api.headers must not contain line breaks")
+
+    @staticmethod
     def _check_pattern(add, field: str, pattern: str, extra: dict) -> None:
         """A pattern with a word Muninn does not know between braces cannot be used: it
         is found here, when the setting is typed, and not in the middle of an import."""
@@ -467,8 +572,14 @@ def load_profile(path: Path) -> dict:
     return data
 
 
-# Parts of the settings whose keys are free (camera names, one entry per drive).
-_FREE_FORM = {"video_cameras.subfolders"}
+# Parts of the settings whose keys are free (camera names, headers, API field maps).
+_FREE_FORM = {
+    "video_cameras.subfolders",
+    "cloud.api.headers",
+    "cloud.api.presign_fields",
+    "cloud.api.complete_fields",
+    "cloud.api.extra_fields",
+}
 
 
 def unknown_keys(data: dict, known: dict | None = None, prefix: str = "") -> list[str]:

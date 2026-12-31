@@ -62,6 +62,18 @@ class VerifyError(MuninnError):
     code = "verify_failed"
 
 
+class UploadError(MuninnError):
+    """A cloud API upload request failed."""
+
+    code = "upload_failed"
+
+
+class UploadAuthError(UploadError):
+    """The cloud API rejected authentication (HTTP 401/403)."""
+
+    code = "upload_auth"
+
+
 class Cancelled(MuninnError):
     code = "cancelled"
 
